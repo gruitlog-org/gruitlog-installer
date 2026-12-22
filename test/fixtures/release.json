@@ -2,18 +2,18 @@
  "components": {
   "radjow-frontends": {
    "repo": "https://github.com/radjow-org/radjow-frontends",
-   "commit": "ed1e2375998d2d2971d1b4466909b51f3d9274d3",
-   "source": "https://github.com/radjow-org/radjow-frontends/tree/ed1e2375998d2d2971d1b4466909b51f3d9274d3"
+   "commit": "d586320eb2900126e4fcfeac720add701a19b7ae",
+   "source": "https://github.com/radjow-org/radjow-frontends/tree/d586320eb2900126e4fcfeac720add701a19b7ae"
   },
   "radjow-backend": {
    "repo": "https://github.com/radjow-org/radjow-backend",
-   "commit": "c412b297dc3fe526e6fac9b76d9b55a2d87c0a9e",
-   "source": "https://github.com/radjow-org/radjow-backend/tree/c412b297dc3fe526e6fac9b76d9b55a2d87c0a9e"
+   "commit": "94eb9978b922fbd444fd76e4f5c86cda9ce13065",
+   "source": "https://github.com/radjow-org/radjow-backend/tree/94eb9978b922fbd444fd76e4f5c86cda9ce13065"
   },
   "radjow-bff": {
    "repo": "https://github.com/radjow-org/radjow-bff",
-   "commit": "21846dd7ff348ae577c38da8302c8d628b683196",
-   "source": "https://github.com/radjow-org/radjow-bff/tree/21846dd7ff348ae577c38da8302c8d628b683196"
+   "commit": "895eeffa69855293b20617c7bb48cfd81e064d83",
+   "source": "https://github.com/radjow-org/radjow-bff/tree/895eeffa69855293b20617c7bb48cfd81e064d83"
   }
  },
  "workers": {

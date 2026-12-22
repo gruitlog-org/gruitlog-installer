@@ -17,7 +17,7 @@ import geist from './assets/fonts/geist-latin-wght.woff2';
 import montserrat from './assets/fonts/montserrat-latin-700.woff2';
 
 // The platform's own brand assets (see radjow-frontends src/shared): the
-// footprints, Geist for text, Montserrat Bold for the "radjow" wordmark.
+// grain trail, Geist for text, Montserrat Bold for the "radjow" wordmark.
 // Fonts: SIL Open Font License, see src/assets/fonts/LICENSE-*.txt.
 const ASSETS: Record<string, { body: ArrayBuffer; type: string }> = {
   '/assets/radjow.png': { body: mark, type: 'image/png' },

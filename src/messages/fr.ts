@@ -85,6 +85,7 @@ export default {
   },
 
   script: {
+    autoDay: '1 jour',
     autoDays: '{n} jours',
     autoWindow: 'Heures calmes : {start}-{end} ({tz}). Prochaine fois : {next}.',
     autoPending: 'La version {version} est prête et sera installée à partir du {from}.',

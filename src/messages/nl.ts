@@ -96,6 +96,7 @@ const nl = {
   },
 
   script: {
+    autoDay: '1 dag',
     autoDays: '{n} dagen',
     autoWindow: 'Rustige uren: {start}-{end} ({tz}). Volgende keer: {next}.',
     autoPending: 'Versie {version} staat klaar en wordt geïnstalleerd vanaf {from}.',

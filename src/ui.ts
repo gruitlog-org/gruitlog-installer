@@ -43,7 +43,7 @@ const render = (lang: Locale, p: Messages['page'], texts: string) => /* html */ 
 <style>
   /* The platform's own look (radjow-frontends src/shared/globals.css +
      shadcn components): neutral oklch tokens, Geist, radius 0.625rem, and
-     the "radjow" wordmark in Montserrat Bold next to the footprints. */
+     the "radjow" wordmark in Montserrat Bold next to the grain trail. */
   @font-face { font-family: "Geist Variable"; font-style: normal; font-display: swap; font-weight: 100 900; src: url(assets/geist.woff2) format("woff2-variations"); }
   @font-face { font-family: "Montserrat"; font-style: normal; font-display: swap; font-weight: 700; src: url(assets/montserrat-700.woff2) format("woff2"); }
   :root {
@@ -516,6 +516,14 @@ async function moveAndOpenConsole() {
 // (bff → frontends). The installer itself can't fetch its own account's
 // workers.dev addresses (Cloudflare blocks Worker-to-Worker fetches there).
 let probing = false;
+// The address can be newer than this page (just installed, or changed): the page
+// may only load an image from the address it was made with, so load it anew, once.
+document.addEventListener('securitypolicyviolation', (e) => {
+  if (!e.effectiveDirective.startsWith('img-src') || !status.probeUrl) return;
+  const key = 'radjow-check ' + new URL(status.probeUrl).origin;
+  try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch { return; }
+  location.reload();
+});
 function probe(attempt = 0) {
   if (probing || !status.probeUrl) return; probing = true;
   const img = new Image();
@@ -573,7 +581,7 @@ function renderAuto() {
   $('[data-auto-settings]').classList.toggle('hidden', unsupported);
   $('[data-auto-cancel]').classList.toggle('hidden', !a.postponedUntil);
   const days = $('#auto-days');
-  if (!days.options.length) for (let n = 1; n <= 14; n++) { const o = document.createElement('option'); o.value = String(n); o.textContent = fmt(M.autoDays, { n }); days.append(o); }
+  if (!days.options.length) for (let n = 1; n <= 14; n++) { const o = document.createElement('option'); o.value = String(n); o.textContent = n === 1 ? M.autoDay : fmt(M.autoDays, { n }); days.append(o); }
   if (document.activeElement !== $('#auto-tz')) $('#auto-tz').value = a.timeZone;
   const list = $('#auto-tz-list');
   if (!list.options.length) { let zones = ['Europe/Brussels', 'Europe/Amsterdam', 'Europe/Paris', 'Europe/London', 'UTC']; try { zones = Intl.supportedValuesOf('timeZone'); } catch {} for (const z of zones) { const o = document.createElement('option'); o.value = z; list.append(o); } }
