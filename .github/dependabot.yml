@@ -1,0 +1,42 @@
+# Weekly updates (as arcanum-auth, HARDENING.md). Security fixes come as soon as
+# they're published, whatever the schedule - the ignores below only hold
+# back the regular version updates.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      dev-tooling:
+        dependency-type: development
+    ignore:
+      # Major versions are upgraded by hand (they change APIs).
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+      # The test pool needs the miniflare that package.json pins (overrides):
+      # a newer pool doesn't start with it. Upgraded together, by hand.
+      - dependency-name: '@cloudflare/vitest-pool-workers'
+      - dependency-name: miniflare
+      # Wrangler too: a newer one may need a newer miniflare than the pinned
+      # one (`wrangler dev` stops starting - the ZAP scan needs it).
+      - dependency-name: wrangler
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # init and analyze must run the same version, or CodeQL stops with a
+      # configuration error: one PR for both.
+      codeql:
+        patterns: ['github/codeql-action*']
+  # The base images, pinned by digest in the Dockerfile.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # Node stays on its LTS line, the same as distroless' nodejs24: a new
+      # major (an odd one is never LTS) is a deliberate step, by hand.
+      - dependency-name: node
+        update-types: ['version-update:semver-major']

@@ -1,0 +1,332 @@
+// Automatic updates (README.md "Automatic updates"): always on, no off switch - only "Uitstellen" for up to 14
+// days. The installer's Cron Trigger (index.ts `scheduled`) calls
+// autoUpdateTick: in the quiet hours, once a stable release is 3 days old
+// (or urgent) and the installation is quiet, it starts the update and then
+// runs one step per tick - the same steps, through the same driveStep, as
+// the setup page. A tick with nothing to do reads the state and returns
+// without writing (Free plan: 1,000 KV writes a day).
+import type { Env } from './env';
+import { Cloudflare } from './cloudflare';
+import { MESSAGES, type Locale, type Messages } from './i18n';
+import { installable, releaseIndexFor, type ReleaseIndexEntry } from './releases';
+import { deployedName, INSTALLER_KEY_SECRET, loadState, saveState, unsealValue, type AutoUpdateState, type InstallerState } from './state';
+import { driveStep, nextStep, selectRelease } from './steps';
+import {
+  DEFAULT_TIME_ZONE,
+  inWindow,
+  LOCK_MS,
+  MANUAL_ACTIVE_MS,
+  MAX_POSTPONE_DAYS,
+  MAX_RETRIES,
+  nextWindow,
+  nightOf,
+  pickRelease,
+  previousNight,
+  QUIET_MS,
+  RUNNER_RETRY_MS,
+  validTimeZone,
+  WATCHDOG_MS,
+  WINDOW,
+} from './auto-update-rules';
+
+export type TickAction = 'none' | 'locked' | 'busy' | 'started' | 'step' | 'retry' | 'done' | 'failed' | 'resumed' | 'running' | 'kicked';
+export interface TickResult {
+  action: TickAction;
+  detail?: string;
+}
+
+const timeZoneOf = (state: InstallerState) => state.autoUpdate?.timeZone ?? DEFAULT_TIME_ZONE;
+const textsOf = (state: InstallerState): Messages => MESSAGES[state.autoUpdate?.locale ?? 'nl'];
+const tokenRemembered = (state: InstallerState) => !!(state.cloudflare?.remember && state.cloudflare.token);
+const hasRunner = (env: Env) => !!env.AUTO_UPDATE_RUNNER;
+// The installer's own Worker (what its own update uploads over).
+const ownScript = (state: InstallerState) => state.installerScript ?? state.behindRadjow?.script ?? deployedName(state, 'radjow-installer');
+
+// Why an installation isn't updated by itself, if it isn't. For the console
+// (bff → /installer/api/auto-update) and the page.
+export type AutoUpdateReason = 'notInstalled' | 'channel' | 'token' | 'schedule' | 'paused' | 'failed' | 'postponed';
+
+export function autoUpdateStatus(state: InstallerState, now = new Date()) {
+  const auto = state.autoUpdate ?? {};
+  const postponed = auto.postponedUntil && Date.parse(auto.postponedUntil) > now.getTime() ? auto.postponedUntil : undefined;
+  const reason: AutoUpdateReason | undefined = !state.installed
+    ? 'notInstalled'
+    : state.instance?.channel === 'dev'
+      ? 'channel'
+      : !tokenRemembered(state)
+        ? 'token'
+        : auto.schedule
+          ? 'schedule'
+          : auto.paused
+            ? 'paused'
+            : auto.failure && !auto.running
+              ? 'failed'
+              : postponed
+                ? 'postponed'
+                : undefined;
+  return {
+    ok: !reason,
+    ...(reason ? { reason } : {}),
+    ...(postponed ? { postponedUntil: postponed } : {}),
+    ...(auto.last ? { lastUpdate: auto.last } : {}),
+    ...(auto.schedule ? { scheduleError: auto.schedule.detail } : {}),
+    timeZone: timeZoneOf(state),
+    window: { start: `${String(WINDOW.start).padStart(2, '0')}:00`, end: `${String(WINDOW.end).padStart(2, '0')}:00` },
+    running: auto.running ? { version: auto.running.version, startedAt: auto.running.startedAt } : null,
+    failure: auto.failure ? { version: auto.failure.version, count: auto.failure.count, step: auto.failure.step, detail: auto.failure.detail, at: auto.failure.at } : null,
+    blockedNights: auto.blocked && auto.blocked.nights > 0 ? { nights: auto.blocked.nights, since: auto.blocked.first } : null,
+  };
+}
+
+// The status, plus what the page shows: when the window opens next, and the
+// release waiting (from when it will be installed).
+export async function autoUpdateInfo(env: Env, state: InstallerState, now = new Date()) {
+  const status = autoUpdateStatus(state, now);
+  let pending: { version: string; installFrom: string | null; urgent: boolean; notesUrl: string } | null = null;
+  if (state.installed && state.instance?.channel !== 'dev') {
+    try {
+      const { newest } = pickRelease(installable(await releaseIndexFor(env.RELEASES_INDEX_URL, 'stable')), state.installed.version, now);
+      if (newest) pending = { version: newest.entry.version, installFrom: newest.from === null ? null : new Date(newest.from).toISOString(), urgent: newest.entry.urgent === true, notesUrl: newest.entry.notes_url };
+    } catch (err) {
+      console.warn('radjow-installer: releases.json unreadable', (err as Error).message);
+    }
+  }
+  return { ...status, nextWindow: nextWindow(now, timeZoneOf(state)).toISOString(), pending };
+}
+
+// The page's settings (POST /api/auto-update): { postponeDays } (0 cancels,
+// at most 14), { timeZone }, { updatedMail }, { resume: true } (after a
+// pause). The owner's mails go out in the language of the page that saved them.
+export function autoUpdateSettings(state: InstallerState, input: Record<string, unknown>, t: Messages, locale: Locale, now = new Date()): { ok: true } | { error: string } {
+  const auto: AutoUpdateState = { ...state.autoUpdate };
+  if (input.postponeDays !== undefined) {
+    const days = Number(input.postponeDays);
+    if (!Number.isFinite(days) || days < 0) return { error: t.auto.badDays(MAX_POSTPONE_DAYS) };
+    if (days === 0) delete auto.postponedUntil;
+    else auto.postponedUntil = new Date(now.getTime() + Math.min(Math.ceil(days), MAX_POSTPONE_DAYS) * 24 * 60 * 60 * 1000).toISOString();
+  }
+  if (input.timeZone !== undefined) {
+    if (!validTimeZone(input.timeZone)) return { error: t.auto.badTimeZone(String(input.timeZone)) };
+    auto.timeZone = String(input.timeZone).trim();
+  }
+  if (input.resume === true) {
+    delete auto.paused;
+    delete auto.failure;
+  }
+  auto.locale = locale;
+  state.autoUpdate = auto;
+  return { ok: true };
+}
+
+type Quiet = { ok: true; fallback?: true } | { ok: false; reason: 'activity' | 'unknown' };
+
+// "Is it quiet?": nothing recorded in the last hour -
+// asked of the backend (GET /internal/activity, the shared installer key).
+// An installation that can't tell yet (no binding, no key, an older backend:
+// 404) gets the window only - so the first automatic update can happen.
+export async function quietCheck(env: Env, state: InstallerState, now: Date): Promise<Quiet> {
+  const key = state.secrets ? (JSON.parse(await unsealValue(env, state, state.secrets)) as Record<string, string>)[INSTALLER_KEY_SECRET] : undefined;
+  const backend = env.BACKEND;
+  if (!backend || !key) {
+    console.log('radjow-installer: no activity check yet (binding or key missing) - the window only');
+    return { ok: true, fallback: true };
+  }
+  let res: Response;
+  try {
+    res = await backend.fetch('https://radjow-backend/internal/activity', { headers: { 'X-Installer-Key': key } });
+  } catch (err) {
+    console.warn('radjow-installer: activity check failed', (err as Error).message);
+    return { ok: false, reason: 'unknown' };
+  }
+  if (res.status === 404) {
+    console.log('radjow-installer: the backend has no activity check yet - the window only');
+    return { ok: true, fallback: true };
+  }
+  if (!res.ok) {
+    console.warn('radjow-installer: activity check answered', res.status);
+    return { ok: false, reason: 'unknown' };
+  }
+  const body = (await res.json().catch(() => null)) as { lastActivityAt?: unknown } | null;
+  if (!body || !('lastActivityAt' in body)) return { ok: false, reason: 'unknown' };
+  const last = typeof body.lastActivityAt === 'string' ? Date.parse(body.lastActivityAt) : NaN;
+  if (!Number.isNaN(last) && now.getTime() - last < QUIET_MS) return { ok: false, reason: 'activity' };
+  return { ok: true };
+}
+
+// A manual update under way ("Nu bijwerken"): a release chosen, not
+// installed, a step run recently.
+function manualUpdateActive(state: InstallerState, now: Date): boolean {
+  if (!state.release || state.release.version === state.installed?.version) return false;
+  return Object.values(state.steps).some((s) => now.getTime() - Date.parse(s.at) < MANUAL_ACTIVE_MS);
+}
+
+export async function autoUpdateTick(env: Env, now = new Date()): Promise<TickResult> {
+  const state = await loadState(env);
+  if (!state.installed || !state.cloudflare || state.instance?.channel === 'dev') return { action: 'none' };
+  const auto = state.autoUpdate ?? {};
+  const t = textsOf(state);
+
+  if (auto.lock && Date.parse(auto.lock) > now.getTime()) return { action: auto.running && hasRunner(env) ? 'running' : 'locked' };
+
+  // The postponement is over: updates resume by themselves.
+  if (auto.postponedUntil && Date.parse(auto.postponedUntil) <= now.getTime() && !auto.running) {
+    delete auto.postponedUntil;
+    state.autoUpdate = auto;
+    await saveState(env, state);
+    return { action: 'resumed' };
+  }
+
+  if (auto.running) {
+    // The runner (a Durable Object) runs the steps back to back; the tick is
+    // its watchdog: it wakes it when it hasn't taken the update over yet
+    // (started by a tick, or by an installer without it), or when no step
+    // went for 5 minutes (a deploy cut it off, say). No KV write.
+    if (env.AUTO_UPDATE_RUNNER) {
+      const last = Date.parse(auto.running.lastStepAt ?? auto.running.startedAt);
+      if (!auto.running.runner || now.getTime() - last > WATCHDOG_MS) {
+        await kickRunner(env);
+        return { action: 'kicked' };
+      }
+      return { action: 'running' };
+    }
+    // Without the runner (an installer uploaded before it, or the
+    // bootstrapper's): one step per tick, until its own update brings it.
+    return continueUpdate(env, state, auto, t, now, 'tick');
+  }
+
+  if (auto.paused || auto.postponedUntil || !tokenRemembered(state)) return { action: 'none' };
+  const tz = timeZoneOf(state);
+  if (!inWindow(now, tz)) return { action: 'none' };
+  const night = nightOf(now, tz);
+  // A failed update is tried again the next night - once.
+  if (auto.failure && auto.failure.night === night) return { action: 'none' };
+
+  let target: ReleaseIndexEntry | undefined;
+  try {
+    target = pickRelease(installable(await releaseIndexFor(env.RELEASES_INDEX_URL, 'stable')), state.installed.version, now).target;
+  } catch (err) {
+    console.warn('radjow-installer: releases.json unreadable', (err as Error).message);
+    return { action: 'none' };
+  }
+  if (!target) return { action: 'none' };
+  if (manualUpdateActive(state, now)) return { action: 'locked' };
+
+  const quiet = await quietCheck(env, state, now);
+  if (!quiet.ok) return recordBlocked(env, state, auto, night, quiet.reason);
+
+  try {
+    await selectRelease(env, state, target, ownScript(state), t);
+  } catch (err) {
+    console.warn('radjow-installer: release not readable', target.version, (err as Error).message);
+    return { action: 'none' };
+  }
+  auto.running = { version: target.version, from: state.installed.version, startedAt: now.toISOString(), night, retries: 0, notesUrl: target.notes_url };
+  delete auto.blocked;
+  state.autoUpdate = auto;
+  await saveState(env, state);
+  if (hasRunner(env)) await kickRunner(env);
+  return { action: 'started', detail: target.version };
+}
+
+// Due, but not quiet: once per night counted; the page and the console say so.
+async function recordBlocked(env: Env, state: InstallerState, auto: AutoUpdateState, night: string, reason: 'activity' | 'unknown'): Promise<TickResult> {
+  const b = auto.blocked;
+  if (b?.last === night) return { action: 'busy', detail: reason };
+  const consecutive = !!b && b.last === previousNight(night);
+  const blocked = { first: consecutive ? b!.first : night, last: night, nights: consecutive ? b!.nights + 1 : 1 };
+  auto.blocked = blocked;
+  state.autoUpdate = auto;
+  await saveState(env, state);
+  return { action: 'busy', detail: reason };
+}
+
+// One step of the update under way - whatever the time (an interrupted
+// update is worse than a late one).
+async function continueUpdate(env: Env, state: InstallerState, auto: AutoUpdateState, t: Messages, now: Date, by: 'runner' | 'tick'): Promise<TickResult> {
+  const running = auto.running!;
+  if (state.installed?.version === running.version) return finish(env, state, auto, now);
+  // Someone chose another version by hand meanwhile: theirs goes on, this one stops.
+  if (state.release?.version !== running.version) {
+    delete auto.running;
+    state.autoUpdate = auto;
+    await saveState(env, state);
+    return { action: 'none', detail: 'manual' };
+  }
+  const step = nextStep(state, t);
+  if (!step) return fail(env, state, auto, now, '-', t.auto.notFinished);
+  if (!tokenRemembered(state)) return fail(env, state, auto, now, step.title, t.auto.tokenGone);
+
+  auto.lock = new Date(now.getTime() + LOCK_MS).toISOString();
+  auto.lockBy = by;
+  state.autoUpdate = auto;
+  await saveState(env, state);
+  const cf = new Cloudflare(await unsealValue(env, state, state.cloudflare!.token!), env.CLOUDFLARE_API_BASE);
+  const outcome = await driveStep(step.id, { env, state, cf, t, installerScript: ownScript(state) });
+  delete auto.lock;
+  delete auto.lockBy;
+  running.lastStepAt = new Date().toISOString();
+  if (by === 'runner') running.runner = true;
+
+  if (outcome.status === 'failed') return fail(env, state, auto, now, step.title, outcome.detail ?? '');
+  if (outcome.status === 'retry') {
+    running.retries++;
+    if (running.retries > MAX_RETRIES) return fail(env, state, auto, now, step.title, outcome.detail ?? '');
+    await saveState(env, state);
+    return { action: 'retry', detail: step.id };
+  }
+  running.retries = 0;
+  if (state.installed?.version === running.version) return finish(env, state, auto, now);
+  await saveState(env, state);
+  return { action: 'step', detail: step.id };
+}
+
+async function finish(env: Env, state: InstallerState, auto: AutoUpdateState, now: Date): Promise<TickResult> {
+  const { version } = auto.running!;
+  delete auto.running;
+  delete auto.failure;
+  delete auto.lock;
+  delete auto.lockBy;
+  auto.last = { version, at: now.toISOString(), ok: true };
+  state.autoUpdate = auto;
+  await saveState(env, state);
+  return { action: 'done', detail: version };
+}
+
+// Stop, keep the steps (the next try resumes where this one stopped), say
+// so on the page. The second failure of the same version pauses until someone acts.
+async function fail(env: Env, state: InstallerState, auto: AutoUpdateState, now: Date, step: string, detail: string): Promise<TickResult> {
+  const running = auto.running!;
+  const count = (auto.failure?.version === running.version ? auto.failure.count : 0) + 1;
+  auto.failure = { version: running.version, count, night: running.night, step, detail, at: now.toISOString() };
+  auto.last = { version: running.version, at: now.toISOString(), ok: false, step, detail };
+  if (count >= 2) auto.paused = true;
+  delete auto.running;
+  delete auto.lock;
+  delete auto.lockBy;
+  state.autoUpdate = auto;
+  await saveState(env, state);
+  return { action: 'failed', detail: `${step}: ${detail}` };
+}
+
+// The runner: one Durable Object for the installation (auto-update-runner.ts).
+const runnerOf = (env: Env) => env.AUTO_UPDATE_RUNNER!.get(env.AUTO_UPDATE_RUNNER!.idFromName('auto-update'));
+
+// Wakes the runner: it runs the next step right away (unless it's already due to).
+export async function kickRunner(env: Env): Promise<void> {
+  const res = await runnerOf(env).fetch('https://auto-update-runner/kick', { method: 'POST' });
+  if (!res.ok) throw new Error(`auto-update runner: HTTP ${res.status}`);
+}
+
+// One step of the update under way, from the runner's alarm. When to run
+// again: right away after a step, a little later after a "retry" or while
+// someone else holds the lock, never (null) when there's nothing (more) to do.
+export async function runnerStep(env: Env, now = new Date()): Promise<{ result: TickResult; next: number | null }> {
+  const state = await loadState(env);
+  const auto = state.autoUpdate;
+  if (!auto?.running || !state.installed || !state.cloudflare) return { result: { action: 'none' }, next: null };
+  // Held by a tick, or by a step on the page: wait. Held by the runner
+  // itself: an invocation that was cut off (a deploy) - go on.
+  if (auto.lock && Date.parse(auto.lock) > now.getTime() && auto.lockBy !== 'runner') return { result: { action: 'locked' }, next: RUNNER_RETRY_MS };
+  const result = await continueUpdate(env, state, auto, textsOf(state), now, 'runner');
+  return { result, next: result.action === 'step' ? 0 : result.action === 'retry' ? RUNNER_RETRY_MS : null };
+}

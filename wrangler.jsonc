@@ -1,0 +1,26 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	// On the account that will host Radjow: uploaded there by the
+	// bootstrapper (radjow.kaboutersoft.be, from the latest release). It installs and updates
+	// the three Radjow Workers from the published release bundles
+	// (radjow-org/radjow-releases) — and, on an update, itself first.
+	"name": "radjow-installer",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-08-20",
+	// Its setup page starts on workers.dev (admins sign in with their account),
+	// and moves behind Radjow (/installer) once Radjow is installed.
+	"workers_dev": true,
+	// The installer's own state: configuration, resource ids, progress, and
+	// (encrypted) the Cloudflare token and generated secrets. No id: the
+	// bootstrapper creates the namespace (title radjow-installer-INSTALLER_STATE).
+	"kv_namespaces": [{ "binding": "INSTALLER_STATE" }],
+	"vars": {
+		// Where the list of releases is read from (not the rate-limited GitHub API).
+		"RELEASES_INDEX_URL": "https://raw.githubusercontent.com/radjow-org/radjow-releases/main/releases.json"
+	},
+	// The logo and fonts (the platform's own: footprints, Geist, Montserrat
+	// Bold) are bundled into the Worker as binary modules — the setup page
+	// loads nothing from anywhere else.
+	"rules": [{ "type": "Data", "globs": ["**/*.png", "**/*.woff2"], "fallthrough": true }],
+	"observability": { "enabled": true }
+}
