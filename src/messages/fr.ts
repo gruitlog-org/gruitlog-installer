@@ -3,6 +3,14 @@ import type { Messages } from './nl';
 // French (Belgian, formal "vous") — the same keys as nl.ts.
 export default {
   page: {
+    mailTitle: 'E-mail',
+    mailIntro: 'Pour envoyer les invitations, et signaler ce qui est bientôt dû à ceux qui le souhaitent. Facultatif. Il vous faut un compte gratuit chez Brevo ou Resend.',
+    mailService: 'Service',
+    mailKey: 'Clé API',
+    mailFrom: 'Adresse de l’expéditeur',
+    mailName: 'Nom de l’expéditeur (facultatif, par défaut celui de la brasserie)',
+    mailTest: 'Envoyer un e-mail de test',
+    mailOff: 'Désactiver l’e-mail',
     autoTitle: 'Mise à jour automatique',
     autoIntro: 'gruitlog se met à jour lui-même, la nuit pendant les heures calmes (03:00-06:00), trois jours après la sortie d’une version. Pas si quelque chose a été noté dans la dernière heure : il attend alors la nuit suivante.',
     autoPostponeLabel: 'Reporter (par exemple pendant une semaine de brassage chargée)',
@@ -85,6 +93,15 @@ export default {
   },
 
   script: {
+    mailNone: 'Aucun e-mail configuré.',
+    mailSummary: 'Les e-mails partent de {from}.',
+    mailHintBrevo: 'Brevo : créez un compte gratuit, confirmez votre adresse d’expéditeur sous Senders, et créez une clé sous SMTP & API, API Keys. Un domaine propre n’est pas obligatoire, mais les e-mails arrivent mieux avec.',
+    mailHintResend: 'Resend : créez un compte gratuit, ajoutez votre domaine et créez une clé. L’adresse d’expéditeur doit être sur ce domaine.',
+    mailApplied: 'Enregistré et actif. Envoyez un e-mail de test pour vérifier.',
+    mailLater: 'Enregistré. Ce sera actif à la prochaine installation ou mise à jour.',
+    mailTestVia: 'Ouvrez l’installeur via gruitlog (Ouvrir votre gruitlog, puis Installation) pour envoyer un e-mail de test.',
+    mailTestOk: 'E-mail de test envoyé à {to}. Regardez aussi dans vos indésirables.',
+    mailTestFailed: 'L’e-mail de test n’est pas parti : {detail}',
     autoDay: '1 jour',
     autoDays: '{n} jours',
     autoWindow: 'Heures calmes : {start}-{end} ({tz}). Prochaine fois : {next}.',
@@ -161,6 +178,8 @@ export default {
   },
 
   api: {
+    mailKey: 'Indiquez la clé API de votre service d’e-mail',
+    mailAddress: 'Indiquez une adresse d’expéditeur valable',
     autoUpdateRunning: (version: string) => `gruitlog est en cours de mise à jour automatique vers ${version} - attendez la fin`,
     noStateKey: 'INSTALLER_STATE_KEY manque',
     crossSite: 'Non autorisé depuis un autre site',

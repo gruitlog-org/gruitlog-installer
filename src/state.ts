@@ -69,6 +69,8 @@ export interface InstallerState {
     scopes?: string;
   };
   admins?: string;
+  // How it sends mail (mail.ts); unset: not at all.
+  mail?: Sealed;
   // The installation's own domain (a Workers Custom Domain on the bff, in a
   // zone of this account — no Cloudflare for SaaS). Unset = workers.dev only.
   customDomain?: string;

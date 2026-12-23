@@ -237,6 +237,22 @@ const render = (lang: Locale, p: Messages['page'], texts: string) => /* html */ 
       <p class="soft" data-admins-note></p>
     </section>
 
+    <section id="s-mail" class="card">
+      <h2>${p.mailTitle}</h2>
+      <p class="soft">${p.mailIntro}</p>
+      <p data-summary class="soft"></p>
+      <form data-form="mail">
+        <label for="mail-provider">${p.mailService}</label><select id="mail-provider" name="provider"><option value="brevo">Brevo</option><option value="resend">Resend</option></select>
+        <p class="soft" data-mail-hint></p>
+        <label for="mail-key">${p.mailKey}</label><input id="mail-key" name="apiKey" type="password" autocomplete="off">
+        <label for="mail-from">${p.mailFrom}</label><input id="mail-from" name="fromAddress" type="email" autocomplete="off" required>
+        <label for="mail-name">${p.mailName}</label><input id="mail-name" name="fromName" type="text" autocomplete="off">
+        <button>${p.save}</button><p class="error" data-error></p>
+      </form>
+      <div class="row hidden" data-mail-more><button type="button" class="secondary" data-mail-test>${p.mailTest}</button><button type="button" class="secondary" data-mail-off>${p.mailOff}</button></div>
+      <p class="soft" data-mail-note></p>
+    </section>
+
     <section id="s-install" class="card">
       <h2>${p.installTitle}</h2>
       <dl class="facts">
@@ -372,7 +388,7 @@ $('[data-recovery-saved]').addEventListener('change', (ev) => { $('[data-recover
 $('[data-recovery-continue]').addEventListener('click', async () => { $('[data-recovery-code]').textContent = ''; await refresh(); show(true); await loadReleases(); });
 
 // One screen: the detailed cards under "Geavanceerd" (a new title, or their own).
-const ADVANCED = { 's-address': M.advancedAddress, 's-login': M.advancedLogin, 's-cloudflare': M.advancedCloudflare, 's-admins': M.advancedAdmins, 's-public': null };
+const ADVANCED = { 's-address': M.advancedAddress, 's-login': M.advancedLogin, 's-cloudflare': M.advancedCloudflare, 's-admins': M.advancedAdmins, 's-mail': null, 's-public': null };
 for (const [id, title] of Object.entries(ADVANCED)) { const el = $('#' + id); if (title) $('h2', el).textContent = title; $('[data-advanced]').append(el); }
 $('#s-install h2').textContent = M.install;
 $('[data-run]').classList.add('big');
@@ -404,6 +420,7 @@ function render() {
   }
   set('#s-admins', s.admins, s.admins ? s.admins : '');
   if (s.admins) $('#emails').value ||= s.admins;
+  renderMail(s);
   const list = $('[data-steps]'); list.innerHTML = '';
   for (const step of s.steps) {
     const li = document.createElement('li'); li.className = step.status; li.dataset.id = step.id;
@@ -432,6 +449,36 @@ function render() {
   if (s.installed) loadPublicAccess();
   $('[data-login-installed]').classList.toggle('hidden', !s.installed);
 }
+
+// How mail goes out (mail.ts). The key is never shown: left empty, it stays.
+function renderMail(s) {
+  $('#s-mail').classList.toggle('done', !!s.mail);
+  $('#s-mail [data-summary]').textContent = s.mail ? fmt(M.mailSummary, { from: s.mail.fromAddress }) : M.mailNone;
+  if (s.mail && !$('#mail-from').value) { $('#mail-provider').value = s.mail.provider; $('#mail-from').value = s.mail.fromAddress; $('#mail-name').value = s.mail.fromName; }
+  mailHint();
+  $('[data-mail-more]').classList.toggle('hidden', !s.mail);
+}
+function mailHint() {
+  const provider = $('#mail-provider').value;
+  $('[data-mail-hint]').textContent = provider === 'resend' ? M.mailHintResend : M.mailHintBrevo;
+  $('#mail-key').placeholder = status && status.mail && status.mail.provider === provider ? M.secretKept : '';
+}
+$('#mail-provider').addEventListener('change', mailHint);
+$('[data-mail-off]').addEventListener('click', async () => {
+  const note = $('[data-mail-note]'); note.textContent = '';
+  try { status = await api('api/mail/off', {}); $('#mail-from').value = ''; $('#mail-name').value = ''; render(); } catch (e) { note.textContent = e.message; }
+});
+// Through gruitlog itself, with what it has now: to whoever is signed in.
+$('[data-mail-test]').addEventListener('click', async (ev) => {
+  const note = $('[data-mail-note]'); note.textContent = '';
+  if (!viaRadjow()) { note.textContent = M.mailTestVia; return; }
+  ev.target.disabled = true;
+  try {
+    const res = await fetch('../api/organizations/mail-test', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const r = await res.json().catch(() => ({}));
+    note.textContent = res.ok ? fmt(M.mailTestOk, { to: r.to }) : fmt(M.mailTestFailed, { detail: (r.params && r.params.reason) || r.error || res.status });
+  } catch (e) { note.textContent = fmt(M.mailTestFailed, { detail: e.message }); } finally { ev.target.disabled = false; }
+});
 
 const fmtDate = (iso) => new Date(iso).toLocaleString(M.dateLocale, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -686,6 +733,7 @@ document.addEventListener('submit', async (ev) => {
     if (result.checks) showChecks(result.checks);
     if (form.dataset.form === 'cloudflare') form.token.value = '';
     if (form.dataset.form === 'login-provider') form.clientSecret.value = '';
+    if (form.dataset.form === 'mail') { form.apiKey.value = ''; $('[data-mail-note]').textContent = result.mailApplied === 'applied' ? M.mailApplied : M.mailLater; }
     if (form.dataset.form === 'admins') $('[data-admins-note]').textContent = result.adminsApplied === 'applied' ? M.adminsApplied : M.adminsLater;
   } catch (e) { err.textContent = e.message; if (e.data && e.data.checks) showChecks(e.data.checks); } finally { button.disabled = false; }
 });

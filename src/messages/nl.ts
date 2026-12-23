@@ -13,6 +13,14 @@
 // passed through inside these sentences.
 const nl = {
   page: {
+    mailTitle: 'E-mail',
+    mailIntro: 'Om uitnodigingen te mailen, en om te melden wat bijna moet aan wie dat wil. Niet verplicht. Je hebt een gratis account nodig bij Brevo of Resend.',
+    mailService: 'Dienst',
+    mailKey: 'API-sleutel',
+    mailFrom: 'Afzenderadres',
+    mailName: 'Naam van de afzender (optioneel, standaard die van de brouwerij)',
+    mailTest: 'Testmail sturen',
+    mailOff: 'E-mail uitzetten',
     autoTitle: 'Automatisch bijwerken',
     autoIntro: 'gruitlog werkt zichzelf bij, \'s nachts in de rustige uren (03:00-06:00), drie dagen nadat een versie uitkomt. Niet als er het voorbije uur nog iets genoteerd werd: dan wacht het tot de volgende nacht.',
     autoPostponeLabel: 'Uitstellen (bijvoorbeeld tijdens een drukke brouwweek)',
@@ -96,6 +104,15 @@ const nl = {
   },
 
   script: {
+    mailNone: 'Er is geen e-mail ingesteld.',
+    mailSummary: 'Mails vertrekken van {from}.',
+    mailHintBrevo: 'Brevo: maak een gratis account, bevestig je afzenderadres bij Senders, en maak een sleutel bij SMTP & API, API Keys. Een eigen domein is niet verplicht, maar daarmee komen mails beter aan.',
+    mailHintResend: 'Resend: maak een gratis account, voeg je domein toe en maak een sleutel. Het afzenderadres moet op dat domein staan.',
+    mailApplied: 'Opgeslagen en actief. Stuur een testmail om het na te gaan.',
+    mailLater: 'Opgeslagen. Het wordt actief bij de volgende Installeren of Bijwerken.',
+    mailTestVia: 'Open de installer via gruitlog (Open je gruitlog, dan Installatie) om een testmail te sturen.',
+    mailTestOk: 'Testmail verstuurd naar {to}. Kijk ook in je spam.',
+    mailTestFailed: 'De testmail is niet vertrokken: {detail}',
     autoDay: '1 dag',
     autoDays: '{n} dagen',
     autoWindow: 'Rustige uren: {start}-{end} ({tz}). Volgende keer: {next}.',
@@ -175,6 +192,8 @@ const nl = {
   },
 
   api: {
+    mailKey: 'Geef de API-sleutel van je maildienst',
+    mailAddress: 'Geef een geldig afzenderadres',
     autoUpdateRunning: (version: string) => `gruitlog wordt nu automatisch bijgewerkt naar ${version} - wacht tot dat klaar is`,
     noStateKey: 'INSTALLER_STATE_KEY ontbreekt',
     crossSite: 'Niet toegestaan vanaf een andere site',

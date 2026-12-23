@@ -11,6 +11,7 @@ import { compareVersions, installable, ReleaseError, releaseIndexFor } from './r
 import { deployedName, directShouldClose, INSTALLER_KEY_SECRET, installationStarted, isAdmin, loadState, publicUrl, rootSecret, saveState, sealValue, unsealValue, workersDevUrl, type InstallerState } from './state';
 import { driveStep, planSteps, selectRelease } from './steps';
 import { autoUpdateInfo, autoUpdateSettings, autoUpdateStatus } from './auto-update';
+import { mailConfigOf, mailSummary, readMailConfig, type MailConfig } from './mail';
 import { MANUAL_ACTIVE_MS } from './auto-update-rules';
 import { safeEqual } from './crypto';
 import { changesIdentity, providerIdentity, readLoginProvider } from './login-provider';
@@ -93,6 +94,22 @@ export function installerScript(state: InstallerState, request: Request): string
   return state.behindRadjow?.script ?? deployedName(state, 'radjow-installer');
 }
 
+// MAIL_CONFIG on radjow-backend right away, when it exists and the token's at
+// hand; else the next Installeren/Bijwerken gives it.
+async function applyMail(env: Env, state: InstallerState, sessionId: string, config: MailConfig | null): Promise<'applied' | 'later'> {
+  const token = await tokenFor(env, state, sessionId);
+  const accountId = state.cloudflare?.accountId;
+  const cf = token && accountId ? cloudflareFor(env, token) : null;
+  const script = deployedName(state, 'radjow-backend');
+  if (!cf || !accountId || !state.installed || !(await cf.scriptExists(accountId, script))) {
+    delete state.steps['worker:radjow-backend'];
+    return 'later';
+  }
+  if (config) await cf.putSecret(accountId, script, 'MAIL_CONFIG', JSON.stringify(config));
+  else if ((await cf.scriptBindings(accountId, script))?.some((b) => b.name === 'MAIL_CONFIG')) await cf.deleteSecret(accountId, script, 'MAIL_CONFIG');
+  return 'applied';
+}
+
 // INSTANCE_ADMIN_EMAILS on radjow-backend right away, when it exists and the
 // token's at hand (else the next Installeren/Bijwerken gives it — the
 // backend's step is redone). Without this, a new admin could open the
@@ -118,6 +135,7 @@ export async function status(env: Env, state: InstallerState, sessionId: string,
       ? { accountId: state.cloudflare.accountId, accountName: state.cloudflare.accountName, subdomain: state.cloudflare.subdomain, remember: state.cloudflare.remember, tokenAvailable: !!(await tokenFor(env, state, sessionId)) }
       : null,
     address: url ? { publicUrl: url, callbackUrl: `${url}/callback`, logoutUrl: url, customDomain: state.customDomain ?? null, workersDevUrl: workersDevUrl(state) } : null,
+    mail: mailSummary(await mailConfigOf(env, state)),
     login: state.login
       ? {
           issuer: state.login.issuer,
@@ -318,6 +336,17 @@ export async function handleApi(request: Request, env: Env, path: string): Promi
       const applied = await applyAdmins(env, state, sessionId, state.admins);
       await saveState(env, state);
       return json({ ...(await status(env, state, sessionId, access, t)), adminsApplied: applied });
+    }
+
+    // How mail goes out (mail.ts), or no more.
+    if ((path === '/api/mail' || path === '/api/mail/off') && request.method === 'POST') {
+      const config = path === '/api/mail/off' ? null : readMailConfig(await body(request), await mailConfigOf(env, state));
+      if (typeof config === 'string') return json({ error: config === 'key' ? t.api.mailKey : t.api.mailAddress }, 400);
+      if (config) state.mail = await sealValue(env, state, JSON.stringify(config));
+      else delete state.mail;
+      const applied = await applyMail(env, state, sessionId, config);
+      await saveState(env, state);
+      return json({ ...(await status(env, state, sessionId, access, t)), mailApplied: applied });
     }
 
     // Automatic updates (auto-update.ts): what the page and the console show,

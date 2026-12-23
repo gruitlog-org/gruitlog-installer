@@ -852,6 +852,36 @@ describe('the installation admins', () => {
   });
 });
 
+// E-mail (mail.ts): the key goes to the backend and never comes back.
+describe('email', () => {
+  const FORM = { provider: 'brevo', apiKey: 'xkeysib-1', fromAddress: 'Post@Brouwerij.be', fromName: '' };
+  const CONFIG = { provider: 'brevo', apiKey: 'xkeysib-1', fromAddress: 'post@brouwerij.be' };
+
+  it('installed: given to the backend right away, and taken away again', async () => {
+    await configure();
+    expect((await runAll()).failed).toBeNull();
+    expect(binding('radjow-backend', 'MAIL_CONFIG')).toBeUndefined();
+    expect((await call('POST', '/api/mail', { ...FORM, apiKey: '' })).status).toBe(400);
+    expect((await call('POST', '/api/mail', { ...FORM, fromAddress: 'x' })).status).toBe(400);
+    const saved = await call('POST', '/api/mail', FORM);
+    expect(saved.body).toMatchObject({ mailApplied: 'applied', mail: { provider: 'brevo', fromAddress: 'post@brouwerij.be', fromName: '' } });
+    expect(JSON.stringify(saved.body)).not.toContain('xkeysib');
+    expect(JSON.parse(fakes.cf.secretPuts.find((p) => p.name === 'MAIL_CONFIG')!.text)).toEqual(CONFIG);
+    // The key left empty stays; of another service it is asked for.
+    expect((await call('POST', '/api/mail', { ...FORM, apiKey: '', fromName: 'De Proef' })).status).toBe(200);
+    expect(JSON.parse(fakes.cf.secretPuts.filter((p) => p.name === 'MAIL_CONFIG').at(-1)!.text)).toEqual({ ...CONFIG, fromName: 'De Proef' });
+    expect((await call('POST', '/api/mail', { ...FORM, provider: 'resend', apiKey: '' })).status).toBe(400);
+    expect((await call('POST', '/api/mail/off', {})).body.mail).toBeNull();
+  });
+
+  it('not installed yet: given with the install', async () => {
+    await configure();
+    expect((await call('POST', '/api/mail', FORM)).body.mailApplied).toBe('later');
+    expect((await runAll()).failed).toBeNull();
+    expect(JSON.parse(binding('radjow-backend', 'MAIL_CONFIG').text)).toEqual(CONFIG);
+  });
+});
+
 describe('a release as it is built now', () => {
   it('links the installer behind gruitlog and gives both sides its key at the first install', async () => {
     fakes.cf.kv.set('kv-i', 'radjow-installer-INSTALLER_STATE');

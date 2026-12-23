@@ -3,6 +3,14 @@ import type { Messages } from './nl';
 // English (British) — the same keys as nl.ts.
 export default {
   page: {
+    mailTitle: 'Email',
+    mailIntro: 'To mail invitations, and to tell what is almost due to whoever wants that. Optional. You need a free account with Brevo or Resend.',
+    mailService: 'Service',
+    mailKey: 'API key',
+    mailFrom: 'Sender address',
+    mailName: 'Sender name (optional, the brewery’s by default)',
+    mailTest: 'Send a test email',
+    mailOff: 'Turn email off',
     autoTitle: 'Automatic updates',
     autoIntro: 'gruitlog updates itself at night in the quiet hours (03:00-06:00), three days after a version comes out. Not if anything was recorded in the last hour: then it waits for the next night.',
     autoPostponeLabel: 'Postpone (during a busy brewing week, say)',
@@ -85,6 +93,15 @@ export default {
   },
 
   script: {
+    mailNone: 'No email set up.',
+    mailSummary: 'Emails are sent from {from}.',
+    mailHintBrevo: 'Brevo: make a free account, confirm your sender address under Senders, and make a key under SMTP & API, API Keys. A domain of your own is not required, but emails arrive better with one.',
+    mailHintResend: 'Resend: make a free account, add your domain and make a key. The sender address has to be on that domain.',
+    mailApplied: 'Saved and active. Send a test email to check.',
+    mailLater: 'Saved. It becomes active with the next install or update.',
+    mailTestVia: 'Open the installer through gruitlog (Open your gruitlog, then Installation) to send a test email.',
+    mailTestOk: 'Test email sent to {to}. Look in your spam as well.',
+    mailTestFailed: 'The test email was not sent: {detail}',
     autoDay: '1 day',
     autoDays: '{n} days',
     autoWindow: 'Quiet hours: {start}-{end} ({tz}). Next time: {next}.',
@@ -161,6 +178,8 @@ export default {
   },
 
   api: {
+    mailKey: 'Enter the API key of your mail service',
+    mailAddress: 'Enter a valid sender address',
     autoUpdateRunning: (version: string) => `gruitlog is being updated automatically to ${version} - wait until it is done`,
     noStateKey: 'INSTALLER_STATE_KEY is missing',
     crossSite: 'Not allowed from another site',

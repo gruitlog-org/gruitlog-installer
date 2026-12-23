@@ -92,7 +92,7 @@ export function secretsToRemove(descriptor: WorkerDescriptor, sent: Set<string>)
     .map(([n]) => n);
 }
 
-export const INSTALLER_MANAGED_SECRETS = new Set(['DEFAULT_IDP_SCOPES', INSTALLER_KEY_SECRET]);
+export const INSTALLER_MANAGED_SECRETS = new Set(['DEFAULT_IDP_SCOPES', 'MAIL_CONFIG', INSTALLER_KEY_SECRET]);
 
 export interface StepContext {
   env: Env;
@@ -198,6 +198,7 @@ export async function installContext(
       // Shown in the console footer.
       RADJOW_VERSION: release.version,
       ...(state.login?.scopes ? { DEFAULT_IDP_SCOPES: state.login.scopes } : {}),
+      ...(state.mail ? { MAIL_CONFIG: await unsealValue(ctx.env, state, state.mail) } : {}),
       ...(linkInstaller ? { [INSTALLER_KEY_SECRET]: secrets[INSTALLER_KEY_SECRET] } : {}),
     },
     secrets,
