@@ -1,6 +1,6 @@
 // The installer's state, one JSON document in KV. Sensitive values are
 // sealed (crypto.ts): the Cloudflare token (only when "onthouden"), the
-// login provider's client secret, and the generated Radjow secrets.
+// login provider's client secret, and the generated gruitlog secrets.
 import type { Env } from './env';
 import { randomBytes, seal, toBase64, unseal, type Sealed } from './crypto';
 import type { Manifest } from './releases';
@@ -17,7 +17,7 @@ export interface Blueprint {
 }
 
 // The self-update of an update: the release's installer is uploaded over
-// this one before anything of Radjow changes (steps.ts 'installer:self').
+// this one before anything of gruitlog changes (steps.ts 'installer:self').
 export interface InstallerTarget {
   file: string;
   // This installer's own Worker name.
@@ -30,7 +30,7 @@ export interface StepRecord {
   detail?: string;
 }
 
-// The login provider as the installer keeps it (Radjow's DEFAULT_IDP_*).
+// The login provider as the installer keeps it (gruitlog's DEFAULT_IDP_*).
 export type LoginSettings = NonNullable<InstallerState['login']>;
 
 export interface InstanceSettings {
@@ -81,11 +81,11 @@ export interface InstallerState {
   // loads it to see the installation is live end to end.
   probePath?: string;
   installed?: { version: string; at: string };
-  // The installer behind Radjow: the bff gets a service binding to this
+  // The installer behind gruitlog: the bff gets a service binding to this
   // Worker (`script`) when it's deployed and forwards /installer/* for
   // logged-in admins, with a shared key (INSTALLER_INTERNAL_KEY in
   // `secrets`). `publicAccessRemoved`: its own workers.dev address was
-  // switched off (through Radjow). `keptOpen`: switched back on under
+  // switched off (through gruitlog). `keptOpen`: switched back on under
   // Geavanceerd — stays on until it's closed there.
   behindRadjow?: { script: string; publicAccessRemoved?: boolean; keptOpen?: boolean };
   // What kind of installation this is, and which releases it follows — set
@@ -95,7 +95,7 @@ export interface InstallerState {
   instance?: InstanceSettings;
   // Made by the bootstrapper (bootstrap.ts): who set it up, the OAuth client
   // at its login provider that admins sign in to this page with (oidc.ts —
-  // also the one Radjow starts with), the handoff codes already used, and
+  // also the one gruitlog starts with), the handoff codes already used, and
   // the recovery code (its SHA-256 only).
   bootstrap?: {
     importedAt: string;
@@ -165,7 +165,7 @@ export async function loadState(env: Env): Promise<InstallerState> {
 // KV takes one write per second per key: steps that finish quickly one after
 // the other (nothing left to upload, say) hit "KV PUT failed: 429 Too Many
 // Requests". Wait and write again, instead of failing the request (behind
-// Radjow the page then only sees the bff's "Installer unavailable").
+// gruitlog the page then only sees the bff's "Installer unavailable").
 export async function saveState(env: Env, state: InstallerState, wait = (ms: number) => new Promise((r) => setTimeout(r, ms))): Promise<void> {
   const value = JSON.stringify(state);
   for (let attempt = 1; ; attempt++) {
@@ -208,7 +208,7 @@ export function publicUrl(state: InstallerState): string | null {
   return state.customDomain ? `https://${state.customDomain}` : workersDevUrl(state);
 }
 
-// Whether the installer's own address should be off: linked to Radjow,
+// Whether the installer's own address should be off: linked to gruitlog,
 // not kept open on purpose.
 export const directShouldClose = (state: InstallerState) => !!state.behindRadjow && !state.behindRadjow.keptOpen;
 

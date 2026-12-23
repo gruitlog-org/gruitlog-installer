@@ -1,4 +1,4 @@
-// Reading published Radjow releases (radjow-org/radjow-releases): the
+// Reading published gruitlog releases (radjow-org/radjow-releases): the
 // releases.json index, a release's manifest, and its files — every file
 // checked against the size and sha256 in the manifest before use.
 import { sha256Hex } from './crypto';

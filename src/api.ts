@@ -64,10 +64,10 @@ function cloudflareFor(env: Env, token: string) {
 
 // How this request was let in: a session on the installer's own address
 // (recovery code, handoff or account sign-in — with who, when
-// known), or forwarded by Radjow's bff for a logged-in admin.
+// known), or forwarded by gruitlog's bff for a logged-in admin.
 export type Access = { via: 'session'; sessionId: string; email: string | null } | { via: 'radjow'; sessionId: string; email: string };
 
-// Radjow's bff forwards /installer/* with the shared key and the user's
+// gruitlog's bff forwards /installer/* with the shared key and the user's
 // identity (it strips both from what the browser sends). A wrong key is
 // refused outright; the session cookie isn't looked at then.
 async function radjowAccess(env: Env, state: InstallerState, request: Request, t: Messages): Promise<Access | Response | null> {
@@ -158,7 +158,7 @@ export async function handleApi(request: Request, env: Env, path: string): Promi
 
   // No cross-site requests, and JSON bodies only: another site must never
   // drive this API with the admin's cookie — the installer session's, or
-  // Radjow's behind /installer (SameSite=Lax; this doesn't rely on that).
+  // gruitlog's behind /installer (SameSite=Lax; this doesn't rely on that).
   if (request.method !== 'GET') {
     if (request.headers.get('Sec-Fetch-Site') === 'cross-site') return json({ error: t.api.crossSite }, 403);
     if (!(request.headers.get('Content-Type') ?? '').includes('application/json')) return json({ error: t.api.expectJson }, 415);
@@ -349,12 +349,12 @@ export async function handleApi(request: Request, env: Env, path: string): Promi
       return json(await status(env, state, sessionId, access, t));
     }
 
-    // The installer's own address. It moves behind Radjow by itself: the
+    // The installer's own address. It moves behind gruitlog by itself: the
     // bff is linked when it's deployed (steps.ts), and the first request
-    // that comes through Radjow — "Open je Radjow" passes by — closes
+    // that comes through gruitlog — "Open je gruitlog" passes by — closes
     // the own address (POST close, from the page). That request is the
     // proof the installer stays reachable. Geavanceerd can open it again
-    // ("kept open" — until the next "Open je Radjow", or closed there).
+    // ("kept open" — until the next "Open je gruitlog", or closed there).
     if (path.startsWith('/api/public-access')) {
       if (!state.installed || !state.cloudflare) return json({ error: t.api.installFirst }, 409);
       const token = await tokenFor(env, state, sessionId);
@@ -370,9 +370,9 @@ export async function handleApi(request: Request, env: Env, path: string): Promi
           // Live from Cloudflare: a re-upload of the installer (the bootstrapper again) turns it back on.
           directEnabled: cf ? await cf.isOnWorkersDev(state.cloudflare.accountId, script).catch(() => null) : null,
           keptOpen: !!state.behindRadjow?.keptOpen,
-          // Closed by itself on a visit through Radjow…
+          // Closed by itself on a visit through gruitlog…
           shouldClose: directShouldClose(state),
-          // …and in any case by "Open je Radjow" (also when it was switched back on by hand).
+          // …and in any case by "Open je gruitlog" (also when it was switched back on by hand).
           closable: !!state.behindRadjow,
           via: access.via,
         });
@@ -381,7 +381,7 @@ export async function handleApi(request: Request, env: Env, path: string): Promi
       if (!cf) return json({ error: t.api.tokenAgain, needsToken: true }, 409);
 
       if (path === '/api/public-access/close' && request.method === 'POST') {
-        // Only from a request that came through Radjow: that's the proof
+        // Only from a request that came through gruitlog: that's the proof
         // the installer stays reachable once its own address is gone.
         if (access.via !== 'radjow') return json({ error: t.api.closeThroughRadjow(`${publicUrl(state)}/installer/`) }, 409);
         await cf.setWorkersDev(state.cloudflare.accountId, state.behindRadjow.script, false);
@@ -402,7 +402,7 @@ export async function handleApi(request: Request, env: Env, path: string): Promi
 
     // POST /api/step {id} — what the page uses: the id in the body, because
     // an id like "assets:…-01.json" in the path looks like a file to
-    // Radjow's bff, which 404s unexpected extensions before routing.
+    // gruitlog's bff, which 404s unexpected extensions before routing.
     // /api/steps/:id is the older form of the same.
     const stepMatch = path.match(/^\/api\/steps\/(.+)$/);
     const isStep = request.method === 'POST' && (path === '/api/step' || !!stepMatch);
@@ -418,7 +418,7 @@ export async function handleApi(request: Request, env: Env, path: string): Promi
       ].filter(Boolean);
       if (missing.length) return json({ error: t.api.firstStill(missing.join(', ')) }, 409);
       if (!planSteps(state.release!.blueprint, state, t).some((s) => s.id === id)) return json({ error: t.api.unknownStep(id) }, 404);
-      // The self-update comes first; nothing of Radjow changes until it's done.
+      // The self-update comes first; nothing of gruitlog changes until it's done.
       if (state.release!.blueprint.installer && id !== 'installer:self' && state.steps['installer:self']?.status !== 'done') {
         return json({ error: t.api.selfUpdateFirst }, 409);
       }

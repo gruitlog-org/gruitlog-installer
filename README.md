@@ -1,8 +1,8 @@
 # radjow-installer
 
-Installs [Radjow](https://github.com/radjow-org) on a brewery's **own**
+Installs [gruitlog](https://github.com/radjow-org) on a brewery's **own**
 Cloudflare account, so its recipes and registers live there and nowhere else.
-It deploys the three Radjow Workers from a published release
+It deploys the three gruitlog Workers from a published release
 ([radjow-releases](https://github.com/radjow-org/radjow-releases)), creates
 their database and storage, generates every secret, and keeps the
 installation up to date. Cloudflare only.
@@ -34,7 +34,7 @@ another login provider. A fix in one belongs in the other.
 4. One screen: **Installeren** (the latest release, everything else filled
    in). **Geavanceerd** has your own domain, your own login provider, the
    token, the admins and the installer's own address. When it's done:
-   **Open je Radjow** — which also moves the installer behind Radjow
+   **Open je gruitlog** — which also moves the installer behind gruitlog
    (below).
 
 ### The contract with the bootstrapper
@@ -90,7 +90,7 @@ Paths: `GET /handoff?code=…` (the page, which posts the code to
 `POST /api/handoff`), `GET /auth/login` → the provider → `GET /auth/callback`.
 
 The first handoff imports the config into the state: the token sealed (as
-"onthouden"), the client as Radjow's login provider *and* as this page's
+"onthouden"), the client as gruitlog's login provider *and* as this page's
 sign-in, the owner as admin. Then `BOOTSTRAP_CONFIG` is replaced by
 `{"version":1,"imported":true}`, so the token only exists sealed in the
 state. A code works once and until `handoffExpiresAt`. A later handoff (the
@@ -101,32 +101,32 @@ provider the installer already has, nor anything installed.
 Signing in with an account: authorization code + PKCE with the client
 above; only addresses on the admin list, with `email_verified: true`.
 
-## Behind Radjow — by itself
+## Behind gruitlog — by itself
 
-Once Radjow is installed, the installer lives at
+Once gruitlog is installed, the installer lives at
 `https://<radjow>/installer/`: the bff forwards it for anyone signed in to
-Radjow whose address is on the admin list (with a shared key,
+gruitlog whose address is on the admin list (with a shared key,
 `INSTALLER_INTERNAL_KEY`). Nobody has to do anything for that:
 
 1. **Linked when the bff is deployed.** The first bff of a release that can
    forward `/installer/*` gets a service binding to this installer and the
    key — on a fresh install, or with the next update of an older one.
-2. **Its own address goes off on the first visit through Radjow.**
-   *Open je Radjow* on the installer's own address goes to
+2. **Its own address goes off on the first visit through gruitlog.**
+   *Open je gruitlog* on the installer's own address goes to
    `/login?returnTo=/installer/?naar=console`: sign in, the installer (now
-   through Radjow) switches its own workers.dev address off
+   through gruitlog) switches its own workers.dev address off
    (`POST /api/public-access/close`, refused unless the request came
-   through Radjow — that request is the proof it stays reachable), then
-   on to the console. Afterwards *Open je Radjow* simply opens the console,
-   and any later visit through Radjow closes the address again if
+   through gruitlog — that request is the proof it stays reachable), then
+   on to the console. Afterwards *Open je gruitlog* simply opens the console,
+   and any later visit through gruitlog closes the address again if
    something switched it back on (the bootstrapper run again). A
-   self-update through Radjow leaves it off.
+   self-update through gruitlog leaves it off.
 3. **Geavanceerd → Toegang tot de installer** switches it back on
-   (`POST /api/public-access/open`) — then visits through Radjow leave it
-   on, until the next *Open je Radjow* (which always closes it, `closable`)
-   or until it's switched off there again (through Radjow).
+   (`POST /api/public-access/open`) — then visits through gruitlog leave it
+   on, until the next *Open je gruitlog* (which always closes it, `closable`)
+   or until it's switched off there again (through gruitlog).
 
-With the own address off and Radjow's sign-in broken, the way back in is
+With the own address off and gruitlog's sign-in broken, the way back in is
 the bootstrapper: *Eigen installatie* again re-uploads this installer onto
 its own address with a new handoff link (and recovery code).
 
@@ -199,7 +199,7 @@ rules in `src/auto-update-rules.ts`.
 ## A login provider of one's own (Geavanceerd)
 
 One OAuth client, for signing in in the browser, with the callback URL the
-page shows. The client is tested with the provider before it is saved. Radjow
+page shows. The client is tested with the provider before it is saved. gruitlog
 binds every membership to the `(issuer, sub)` of the first login, so once it is
 installed another provider or client is refused (409): nobody would be
 recognised any more. A new secret or other scopes for the same client are fine.
@@ -231,7 +231,7 @@ node test/make-fixture.mjs ../radjow-releases/dist  # after a change of the rele
 
 Copyright (C) 2026 kaboutersoft.be
 
-Radjow is free software: you can redistribute it and/or modify it under the
+gruitlog is free software: you can redistribute it and/or modify it under the
 terms of the GNU Affero General Public License as published by the Free
 Software Foundation, either version 3 of the License, or (at your option) any
 later version. It is distributed in the hope that it will be useful, but

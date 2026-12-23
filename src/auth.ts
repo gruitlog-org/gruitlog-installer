@@ -1,5 +1,5 @@
 // Sessions for the setup page on the installer's own address. That address
-// is public until the installer moves behind Radjow, and it holds a
+// is public until the installer moves behind gruitlog, and it holds a
 // powerful Cloudflare token — so: a constant-time recovery-code check, a
 // lockout after repeated failures, and a signed, short-lived, HttpOnly
 // session cookie (SameSite=Strict, so no other site can drive the API).

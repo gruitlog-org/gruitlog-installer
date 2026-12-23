@@ -337,7 +337,7 @@ describe('the one-screen install', () => {
     expect(run.failed, run.detail ?? '').toBeNull();
 
     const installer = fakes.cf.scripts.get('radjow-installer')!;
-    expect(installer.order).toBe(uploadsBefore + 1); // before any Radjow Worker
+    expect(installer.order).toBe(uploadsBefore + 1); // before any gruitlog Worker
     expect(binding('radjow-installer', 'INSTALLER_STATE')).toEqual({ type: 'kv_namespace', name: 'INSTALLER_STATE', namespace_id: KV_ID });
     expect(binding('radjow-installer', 'INSTALLER_RELEASE')).toEqual({ type: 'plain_text', name: 'INSTALLER_RELEASE', text: SELF_UPDATE_VERSION });
     expect(binding('radjow-installer', 'RELEASES_INDEX_URL').text).toBe('https://releases.test/releases.json');
@@ -352,7 +352,7 @@ describe('the one-screen install', () => {
     expect(status.installer.selfUpdate).toMatchObject({ from: null, to: SELF_UPDATE_VERSION, previousDeploymentId: 'dep-radjow-installer-0', previousVersionId: 'ver-radjow-installer-0' });
   });
 
-  it('stops when the self-update fails: nothing of Radjow changes, the old installer keeps running', async () => {
+  it('stops when the self-update fails: nothing of gruitlog changes, the old installer keeps running', async () => {
     expect((await installLatest()).failed).toBeNull();
     fakes.releases.offerSelfUpdate = true;
     await call('POST', '/api/release', { version: SELF_UPDATE_VERSION });

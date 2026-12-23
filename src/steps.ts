@@ -102,7 +102,7 @@ export interface StepContext {
   // This installer's own Worker name (api.ts installerScript): what the bff
   // is linked to. Without it the bff is deployed as it was.
   installerScript?: string;
-  // The step was asked for through Radjow (so the own address may go off).
+  // The step was asked for through gruitlog (so the own address may go off).
   viaRadjow?: boolean;
 }
 
@@ -180,7 +180,7 @@ export async function installContext(
   ctx: StepContext,
   name: string,
   secrets: Record<string, string>,
-  // Gets INSTALLER_INTERNAL_KEY: the bff behind Radjow, the backend (quiet check).
+  // Gets INSTALLER_INTERNAL_KEY: the bff behind gruitlog, the backend (quiet check).
   linkInstaller: boolean,
   cloudflare: { currentMigrationTag: string | null; assetsJwt?: string } = { currentMigrationTag: null }
 ): Promise<InstallContext> {
@@ -246,7 +246,7 @@ export async function runStep(id: string, ctx: StepContext): Promise<StepOutcome
     state.installerScript = target.script;
     await ensureSchedule(cf, accountId, target.script, state);
     state.selfUpdate = { from: ctx.env.INSTALLER_RELEASE ?? null, to: release.version, at: new Date().toISOString(), previousDeploymentId: previous?.id ?? null, previousVersionId: previous?.versionId ?? null };
-    // Behind Radjow: the upload may have switched the own address back on.
+    // Behind gruitlog: the upload may have switched the own address back on.
     if (ctx.viaRadjow && directShouldClose(state)) {
       await cf.setWorkersDev(accountId, target.script, false);
       state.behindRadjow!.publicAccessRemoved = true;
@@ -361,17 +361,17 @@ export async function runStep(id: string, ctx: StepContext): Promise<StepOutcome
     const script = deployedName(state, name);
     const url = publicUrl(state)!;
     const secrets = await secretsOf(ctx);
-    // The installer moves behind Radjow by itself: the first bff that can
+    // The installer moves behind gruitlog by itself: the first bff that can
     // forward /installer/* is linked to this installer, with a new shared key.
     if (worker.public_entry && !state.behindRadjow && bffSupportsInstaller(descriptor) && ctx.installerScript && (await cf.scriptExists(accountId, ctx.installerScript))) {
       secrets[INSTALLER_KEY_SECRET] ??= await generateSecret('hex32');
       state.secrets = await sealValue(ctx.env, state, JSON.stringify(secrets));
       state.behindRadjow = { script: ctx.installerScript };
     }
-    // Behind Radjow: the bff forwards /installer/* to this installer.
+    // Behind gruitlog: the bff forwards /installer/* to this installer.
     const linkInstaller = worker.public_entry && !!state.behindRadjow && bffSupportsInstaller(descriptor);
     // The backend's quiet check for automatic updates (/internal/activity):
-    // the same shared key, made now if the installer isn't behind Radjow yet.
+    // the same shared key, made now if the installer isn't behind gruitlog yet.
     const quietCheckKey = !worker.public_entry && bffSupportsInstaller(descriptor);
     if (quietCheckKey && !secrets[INSTALLER_KEY_SECRET]) {
       secrets[INSTALLER_KEY_SECRET] = await generateSecret('hex32');

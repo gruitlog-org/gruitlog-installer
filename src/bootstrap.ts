@@ -20,7 +20,7 @@
 //   }
 //
 // A valid code imports the config into the state (the token sealed like a
-// remembered one; the client as both Radjow's login provider and this
+// remembered one; the client as both gruitlog's login provider and this
 // page's sign-in; the owner as admin), starts a session, and returns a new
 // recovery code — shown once, the way in when the login provider can't be
 // reached. The config's secrets are then replaced by a stub on the Worker,
@@ -133,7 +133,7 @@ export async function handoff(env: Env, state: InstallerState, code: string, ins
   const login = config.login
     ? { issuer: config.login.issuer.replace(/\/+$/, ''), clientId: config.login.clientId, clientSecret: await sealValue(env, state, config.login.clientSecret) }
     : state.bootstrap?.login;
-  // Radjow's own login provider starts as the same client — unless this
+  // gruitlog's own login provider starts as the same client — unless this
   // installer already has one (set under "Geavanceerd").
   if (login && !state.login) {
     state.login = { issuer: login.issuer, clientId: login.clientId, clientSecret: login.clientSecret, authorizationEndpoint: `${login.issuer}/authorize` };

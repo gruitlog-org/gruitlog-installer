@@ -2,7 +2,7 @@
 // authorization code + PKCE against the login provider the bootstrapper
 // handed over (state.bootstrap.login — login.kaboutersoft.be, with this
 // installation's own client), callback /auth/callback. Who may: the same
-// allowlist as Radjow's instance admins (state.ts isAdmin), and only with
+// allowlist as gruitlog's instance admins (state.ts isAdmin), and only with
 // a verified e-mail address. The id_token comes straight from the token
 // endpoint over TLS, so iss/aud/nonce are checked without verifying its
 // signature (OIDC Core §3.1.3.7) — like the bootstrapper does.

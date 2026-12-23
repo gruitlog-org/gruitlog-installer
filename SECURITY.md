@@ -1,13 +1,13 @@
 # Security policy
 
-Thank you for helping keep Radjow and the breweries that use it safe.
+Thank you for helping keep gruitlog and the breweries that use it safe.
 
 ## Reporting a vulnerability
 
 Please **don't open a public issue**. Report it privately instead:
 
 - on GitHub: this repository's **Security** tab → **Report a vulnerability**;
-- this applies to every part of Radjow, including the sign-in service
+- this applies to every part of gruitlog, including the sign-in service
   login.kaboutersoft.be and radjow.kaboutersoft.be - report those here too.
 
 Describe what you found, how to reproduce it, and what an attacker could do

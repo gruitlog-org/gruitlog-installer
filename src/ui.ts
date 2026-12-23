@@ -3,7 +3,7 @@
 // served in one language, with only that language's texts in it — the
 // NL · FR · EN picker reloads the page with ?lang=. Every
 // path is relative: the same page works on the installer's own address
-// (at / and /handoff) and behind Radjow (at /installer/, forwarded by the bff).
+// (at / and /handoff) and behind gruitlog (at /installer/, forwarded by the bff).
 // One screen: "Installeren", with the rest (domain, own login provider,
 // token, admins, the installer's own address) under "Geavanceerd".
 import { MESSAGES, type Locale, type Messages } from './i18n';
@@ -23,7 +23,7 @@ const render = (lang: Locale, p: Messages['page'], texts: string) => /* html */ 
 <head>
 <script>
 // Light or dark as chosen in the console (Instellingen → Weergave): the same
-// address behind Radjow, so the same choice - "system" (or none): the system's.
+// address behind gruitlog, so the same choice - "system" (or none): the system's.
 (function () {
   var apply = function () {
     var t = null;
@@ -43,7 +43,7 @@ const render = (lang: Locale, p: Messages['page'], texts: string) => /* html */ 
 <style>
   /* The platform's own look (radjow-frontends src/shared/globals.css +
      shadcn components): neutral oklch tokens, Geist, radius 0.625rem, and
-     the "radjow" wordmark in Montserrat Bold next to the grain trail. */
+     the "gruitlog" wordmark in Montserrat Bold next to the grain trail. */
   @font-face { font-family: "Geist Variable"; font-style: normal; font-display: swap; font-weight: 100 900; src: url(assets/geist.woff2) format("woff2-variations"); }
   @font-face { font-family: "Montserrat"; font-style: normal; font-display: swap; font-weight: 700; src: url(assets/montserrat-700.woff2) format("woff2"); }
   :root {
@@ -151,7 +151,7 @@ const render = (lang: Locale, p: Messages['page'], texts: string) => /* html */ 
 <main>
   <header>
     <div class="topbar"><a class="back hidden" data-back href="#">← ${p.backToConsole}</a><nav class="langs" aria-label="${p.language}"><a href="?lang=nl" hreflang="nl" lang="nl" data-lang="nl" title="Nederlands"${current(lang, 'nl')}>NL</a><span aria-hidden="true">·</span><a href="?lang=fr" hreflang="fr" lang="fr" data-lang="fr" title="Français"${current(lang, 'fr')}>FR</a><span aria-hidden="true">·</span><a href="?lang=en" hreflang="en" lang="en" data-lang="en" title="English"${current(lang, 'en')}>EN</a></nav></div>
-    <div class="brand"><img src="assets/radjow.png" alt=""><span>radjow</span></div>
+    <div class="brand"><img src="assets/radjow.png" alt=""><span>gruitlog</span></div>
     <h1>${p.heading}</h1>
     <p class="soft" data-intro>${p.intro}</p>
   </header>
@@ -435,10 +435,10 @@ function render() {
 
 const fmtDate = (iso) => new Date(iso).toLocaleString(M.dateLocale, { dateStyle: 'medium', timeStyle: 'short' });
 
-// The installer's own address. Linked to Radjow when the bff is deployed;
-// its own address goes off with the first visit through Radjow - which is
-// where "Open je Radjow" passes by (?naar=console), on its way to the
-// console. Geavanceerd can switch it back on, and off again (through Radjow).
+// The installer's own address. Linked to gruitlog when the bff is deployed;
+// its own address goes off with the first visit through gruitlog - which is
+// where "Open je gruitlog" passes by (?naar=console), on its way to the
+// console. Geavanceerd can switch it back on, and off again (through gruitlog).
 let publicAccess = null;
 let publicLoading = false;
 const viaRadjow = () => !!(status && status.access && status.access.via === 'radjow');
@@ -449,7 +449,7 @@ async function loadPublicAccess() {
   const box = $('#s-public'); const err = $('[data-error]', box);
   try {
     let p = await api('api/public-access');
-    // Opened through Radjow: its own address goes off now (nothing to click).
+    // Opened through gruitlog: its own address goes off now (nothing to click).
     if (closeNow(p)) { status = await api('api/public-access/close', {}); p = await api('api/public-access'); }
     publicAccess = p;
     $('[data-installer-url]').textContent = p.installerUrl;
@@ -471,11 +471,11 @@ async function publicAction(path) {
 $('[data-public-open]').addEventListener('click', () => publicAction('api/public-access/open'));
 $('[data-public-close]').addEventListener('click', () => publicAction('api/public-access/close'));
 
-// "Open je Radjow": the console. On the installer's own address, while
-// that's still to be closed, by way of the installer behind Radjow (sign
+// "Open je gruitlog": the console. On the installer's own address, while
+// that's still to be closed, by way of the installer behind gruitlog (sign
 // in, close, on to the console) - decided when it's clicked, from the
 // state right then. Always in this tab: on the own address this page stops
-// working; behind Radjow the console is the same site (a new tab would only
+// working; behind gruitlog the console is the same site (a new tab would only
 // pile up tabs going back and forth).
 const passByUrl = (url) => url + '/login?returnTo=' + encodeURIComponent('/installer/?naar=console');
 const passesBy = (p) => !!(p && p.closable && p.directEnabled !== false);
@@ -483,7 +483,7 @@ function openLink() {
   const a = $('[data-open]'); const url = status && status.address ? status.address.publicUrl : '';
   const own = !viaRadjow();
   a.href = own && passesBy(publicAccess) ? passByUrl(url) : url + '/console';
-  // Top right, once there's an Radjow: back to its console, in this tab.
+  // Top right, once there's a gruitlog: back to its console, in this tab.
   const back = $('[data-back]');
   back.classList.toggle('hidden', !url);
   if (url) back.href = viaRadjow() ? '../console' : a.href;
@@ -499,13 +499,13 @@ async function toConsole(ev) {
 $('[data-open]').addEventListener('click', toConsole);
 $('[data-back]').addEventListener('click', toConsole);
 
-// Arrived from "Open je Radjow" (through Radjow): close the own address,
+// Arrived from "Open je gruitlog" (through gruitlog): close the own address,
 // then on to the console - whatever happens, the console is where this goes.
 async function moveAndOpenConsole() {
   $('#moving').classList.remove('hidden');
   try {
     status = await api('api/status');
-    // Asked for by "Open je Radjow": closed even when it was switched back on by hand.
+    // Asked for by "Open je gruitlog": closed even when it was switched back on by hand.
     const p = await api('api/public-access');
     if (p.closable && p.directEnabled === true && p.via === 'radjow') await api('api/public-access/close', {});
   } catch (e) { console.error('Could not close the own address of the installer:', e); }

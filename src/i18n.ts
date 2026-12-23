@@ -6,7 +6,7 @@
 // also remembered in the browser, and the page puts it back in the URL),
 // else the Accept-Language header — the browser's own for the page itself,
 // the page's language for its API calls (it sets the header on every fetch;
-// Radjow's bff forwards it unchanged at /installer/*) — else Dutch.
+// gruitlog's bff forwards it unchanged at /installer/*) — else Dutch.
 import nl, { type Messages } from './messages/nl';
 import fr from './messages/fr';
 import en from './messages/en';

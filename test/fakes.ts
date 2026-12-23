@@ -3,7 +3,7 @@
 // existing resources and already-uploaded Workers, DO migration tags must
 // line up, assets need a completion JWT), a published release built from
 // the real descriptors (test/fixtures), a login provider, and the
-// installed Radjow's public address. Installed via vi.spyOn(fetch).
+// installed gruitlog's public address. Installed via vi.spyOn(fetch).
 import { vi } from 'vitest';
 import fixture from './fixtures/release.json';
 
@@ -524,7 +524,7 @@ export class FakeIssuer {
     const [id, secret] = atob((auth ?? '').replace(/^Basic /, '')).split(':').map(decodeURIComponent);
     if (id !== INSTANCE_CLIENT.id || secret !== INSTANCE_CLIENT.secret) return Response.json({ error: 'invalid_client' }, { status: 401 });
     if (request.method === 'PATCH') this.client = { ...this.client, ...(body as object) };
-    return Response.json({ client_id: id, name: 'Radjow', ...this.client });
+    return Response.json({ client_id: id, name: 'gruitlog', ...this.client });
   }
 }
 

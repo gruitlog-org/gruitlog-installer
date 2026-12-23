@@ -109,9 +109,9 @@ describe('setup page access', () => {
     const page = await SELF.fetch('https://installer.test/');
     const html = await page.text();
     expect(html).toContain('src="assets/radjow.png"');
-    // Relative paths only: the same page is served at / and, behind Radjow, at /installer/.
+    // Relative paths only: the same page is served at / and, behind gruitlog, at /installer/.
     expect(html).not.toMatch(/["'(]\/(api|assets)\//);
-    expect(html).toContain('<span>radjow</span>');
+    expect(html).toContain('<span>gruitlog</span>');
     expect(page.headers.get('Content-Security-Policy')).toContain("font-src 'self'");
     expect(html).not.toMatch(/https?:\/\/(fonts\.|cdn|unpkg)/);
   });
@@ -388,7 +388,7 @@ describe('login provider options', () => {
     for (const other of [{ issuer: 'https://accounts.google.com', clientId: 'web-client.apps.googleusercontent.com', clientSecret: 'web-secret-value-456' }, { issuer: 'https://login.test', clientId: 'arc_instance', clientSecret: 'instance-client-secret-value-xyz' }]) {
       const refused = await call('POST', '/api/login-provider', other);
       expect(refused.status).toBe(409);
-      expect(refused.body.error).toMatch(/herkent Radjow niemand/);
+      expect(refused.body.error).toMatch(/herkent gruitlog niemand/);
     }
     expect((await call('GET', '/api/status')).body.login.clientId).toBe('radjow-client');
   });
@@ -648,7 +648,7 @@ describe('updates', () => {
   });
 });
 
-describe("behind Radjow (the installer's own address)", () => {
+describe("behind gruitlog (the installer's own address)", () => {
   const DIRECT = `https://my-installer.${SUBDOMAIN}.workers.dev`;
   // What the bff sends: the path without /installer, the shared key, the identity.
   const viaRadjow = (key: string, email = 'bert@scouts.test') => ({ headers: { 'X-Installer-Key': key, 'X-User-Email': email } });
@@ -694,7 +694,7 @@ describe("behind Radjow (the installer's own address)", () => {
     expect(installerKey()).toBe(key);
   });
 
-  it('lets admins in through Radjow - and nobody else', async () => {
+  it('lets admins in through gruitlog - and nobody else', async () => {
     await installAndUpdate();
     const key = installerKey();
     const ok = await call('GET', '/api/status', undefined, false, viaRadjow(key));
@@ -720,7 +720,7 @@ describe("behind Radjow (the installer's own address)", () => {
     expect((await call('GET', '/api/status', undefined, false, viaRadjow('anything'))).status).toBe(401);
   });
 
-  it('closes its own address only through Radjow; switched back on (Geavanceerd) it stays on until closed there', async () => {
+  it('closes its own address only through gruitlog; switched back on (Geavanceerd) it stays on until closed there', async () => {
     await installAndUpdate();
     const direct = await call('POST', '/api/public-access/close', {}, true, { origin: DIRECT });
     expect(direct.status).toBe(409);
@@ -739,14 +739,14 @@ describe("behind Radjow (the installer's own address)", () => {
     const opened = await call('POST', '/api/public-access/open', {}, false, viaRadjow(key));
     expect(opened.body.behindRadjow).toMatchObject({ publicAccessRemoved: false, keptOpen: true });
     expect(fakes.cf.workersDev.get('my-installer')).toBe(true);
-    // Kept open on purpose: a visit through Radjow leaves it on — only "Open je Radjow" (closable) still closes it.
+    // Kept open on purpose: a visit through gruitlog leaves it on — only "Open je gruitlog" (closable) still closes it.
     expect((await call('GET', '/api/public-access', undefined, false, viaRadjow(key))).body).toMatchObject({ directEnabled: true, shouldClose: false, closable: true, keptOpen: true });
     await call('POST', '/api/public-access/close', {}, false, viaRadjow(key));
     expect(fakes.cf.workersDev.get('my-installer')).toBe(false);
     expect((await call('GET', '/api/public-access', undefined, false, viaRadjow(key))).body).toMatchObject({ shouldClose: true, keptOpen: false });
   });
 
-  it('a self-update through Radjow leaves its own address off', async () => {
+  it('a self-update through gruitlog leaves its own address off', async () => {
     await installAndUpdate();
     const key = installerKey();
     await call('POST', '/api/public-access/close', {}, false, viaRadjow(key));
@@ -773,19 +773,19 @@ describe("behind Radjow (the installer's own address)", () => {
     expect(html).toMatch(/<dl class="facts">\s*<dt>Adres<\/dt><dd data-quick-url><\/dd>\s*<dt data-quick-account-label>Cloudflare-account<\/dt><dd data-quick-account><\/dd>\s*<dt>Beheerders<\/dt><dd data-quick-admins><\/dd>\s*<\/dl>/);
   });
 
-  it('the page passes "Open je Radjow" by the installer behind Radjow while its own address is still to be closed', async () => {
+  it('the page passes "Open je gruitlog" by the installer behind gruitlog while its own address is still to be closed', async () => {
     const html = await (await SELF.fetch('https://installer.test/')).text();
     expect(html).toContain("'/login?returnTo=' + encodeURIComponent('/installer/?naar=console')");
     // Decided when it's clicked, from the state right then (not whatever the page loaded earlier).
     expect(html).toContain("$('[data-open]').addEventListener('click', toConsole);");
-    // In this tab, also behind Radjow: no new tab every time.
+    // In this tab, also behind gruitlog: no new tab every time.
     expect(html).toContain('<a class="button big" data-open>');
     expect(html).not.toContain("a.target = '_blank'");
     // The back link top right goes the same way.
     expect(html).toContain("$('[data-back]').addEventListener('click', toConsole);");
     expect(html).toContain('data-back');
     expect(html).toContain("try { p = await api('api/public-access'); } catch {}");
-    // "Open je Radjow" closes it even when it was switched back on by hand.
+    // "Open je gruitlog" closes it even when it was switched back on by hand.
     expect(html).toContain("const passesBy = (p) => !!(p && p.closable && p.directEnabled !== false);");
     expect(html).toContain("if (p.closable && p.directEnabled === true && p.via === 'radjow') await api('api/public-access/close', {});");
     expect(html).toContain("params.get('naar') === 'console'");
@@ -805,7 +805,7 @@ describe('cross-site requests', () => {
 });
 
 describe('step requests', () => {
-  it("take the step id in the body, so no request path ends in a file extension (Radjow's bff 404s those)", async () => {
+  it("take the step id in the body, so no request path ends in a file extension (gruitlog's bff 404s those)", async () => {
     await configure();
     const status = (await call('GET', '/api/status')).body;
     expect(status.steps.some((s: any) => /\.json$/.test(s.id))).toBe(true); // why this matters
@@ -851,7 +851,7 @@ describe('the installation admins', () => {
 });
 
 describe('a release as it is built now', () => {
-  it('links the installer behind Radjow and gives both sides its key at the first install', async () => {
+  it('links the installer behind gruitlog and gives both sides its key at the first install', async () => {
     fakes.cf.kv.set('kv-i', 'radjow-installer-INSTALLER_STATE');
     fakes.cf.scripts.set('radjow-installer', { metadata: { bindings: [{ type: 'kv_namespace', name: 'INSTALLER_STATE', namespace_id: 'kv-i' }] }, modules: {}, order: 0 });
     const opts = { origin: `https://radjow-installer.${SUBDOMAIN}.workers.dev` };

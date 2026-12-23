@@ -1,6 +1,7 @@
 // Automatic updates (auto-update.ts): the cron's tick against the fake
 // Cloudflare API and releases, with a fake clock (the tick's `now`), a fake
 // backend (/internal/activity) behind a service binding.
+import { morningNotify } from '../src/notify';
 import { env, runDurableObjectAlarm, runInDurableObject, SELF } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newSessionCookie } from '../src/auth';
@@ -648,5 +649,46 @@ describe('the runner (a Durable Object: the steps back to back)', () => {
     expect(again.body.status, again.body.detail).toBe('done');
     expect(fakes.cf.scripts.get('radjow-installer')!.metadata.migrations).toBeUndefined();
     expect(fakes.cf.scripts.get('radjow-installer')!.metadata.bindings).toContainEqual({ type: 'durable_object_namespace', name: 'AUTO_UPDATE_RUNNER', class_name: 'AutoUpdateRunner' });
+  });
+});
+
+describe('the morning notifications', () => {
+  const morning = new Date('2026-12-23T07:10:00Z'); // 08:10 in Brussels
+  function notifying(answers: (Response | { sent: number; left: number })[]) {
+    const keys: (string | null)[] = [];
+    const backend = {
+      fetch: async (url: string, init?: RequestInit) => {
+        const req = new Request(url, init);
+        expect([req.method, new URL(req.url).pathname]).toEqual(['POST', '/internal/notify']);
+        keys.push(req.headers.get('X-Installer-Key'));
+        const answer = answers.shift() ?? { sent: 0, left: 0 };
+        return answer instanceof Response ? answer : Response.json(answer);
+      },
+    } as unknown as Fetcher;
+    return { env: { ...(env as unknown as Env), BACKEND: backend }, keys };
+  }
+
+  it('go out at eight, a few at a time until all are done', async () => {
+    await install();
+    await withQuietCheckKey();
+    const h = notifying([{ sent: 4, left: 2 }, { sent: 2, left: 0 }]);
+    expect(await morningNotify(h.env, morning)).toBe(6);
+    expect(h.keys).toEqual(['k'.repeat(64), 'k'.repeat(64)]);
+    for (const other of ['2026-12-23T06:59:00Z', '2026-12-23T08:00:00Z', '2026-12-23T02:10:00Z']) expect(await morningNotify(h.env, new Date(other))).toBe(0);
+    expect(h.keys.length).toBe(2);
+    // In the brewery's own time zone.
+    await patchState((s) => (s.autoUpdate = { ...s.autoUpdate, timeZone: 'Europe/London' }));
+    expect(await morningNotify(h.env, morning)).toBe(0);
+  });
+
+  it('not during an update, and an older backend is no error', async () => {
+    await install();
+    await withQuietCheckKey();
+    const h = notifying([new Response(null, { status: 404 }), new Response(null, { status: 500 })]);
+    expect(await morningNotify(h.env, morning)).toBe(0);
+    await expect(morningNotify(h.env, morning)).rejects.toThrow('500');
+    await patchState((s) => (s.autoUpdate = { ...s.autoUpdate, running: { version: '0.1.2', from: '0.1.1', startedAt: morning.toISOString(), night: 'x', retries: 0, notesUrl: '' } }));
+    expect(await morningNotify(h.env, morning)).toBe(0);
+    expect(h.keys.length).toBe(2);
   });
 });

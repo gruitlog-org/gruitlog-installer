@@ -1,5 +1,5 @@
 // Entering a login provider of one's own ("Geavanceerd"): the form is
-// validated and the provider tested live before anything is kept. Radjow only
+// validated and the provider tested live before anything is kept. gruitlog only
 // signs people in in the browser, so one client is enough.
 import { checkClient, type ClientCheck } from './idp-check';
 import type { Env } from './env';

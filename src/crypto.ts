@@ -1,6 +1,6 @@
 // Small crypto helpers. Everything the installer stores that could hurt
 // (the Cloudflare token, the login provider's client secret, the generated
-// Radjow secrets) is AES-GCM-encrypted with a key derived from the
+// gruitlog secrets) is AES-GCM-encrypted with a key derived from the
 // random INSTALLER_STATE_KEY secret (state.ts rootSecret) via HKDF — cheap enough for the Free plan's
 // ~10 ms CPU per request (PBKDF2 with a real iteration count isn't). This
 // protects against anyone who can only read the KV namespace; the secret
@@ -30,7 +30,7 @@ export function toHex(bytes: Uint8Array): string {
   return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-// A generated Radjow secret. `base64-32` is what a data key must be
+// A generated gruitlog secret. `base64-32` is what a data key must be
 // (never hex: a hex string silently decodes to the wrong length).
 // `p256-pkcs8`: a P-256 private key, PKCS#8 in base64 — WEB_PUSH_KEY, the
 // installation's Web Push (VAPID) key; its public half goes with it.
