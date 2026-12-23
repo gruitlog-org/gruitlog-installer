@@ -39,7 +39,7 @@ const render = (lang: Locale, p: Messages['page'], texts: string) => /* html */ 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>${p.title}</title>
-<link rel="icon" type="image/png" href="assets/radjow.png">
+<link rel="icon" type="image/png" href="assets/icon.png">
 <style>
   /* The platform's own look (radjow-frontends src/shared/globals.css +
      shadcn components): neutral oklch tokens, Geist, radius 0.625rem, and

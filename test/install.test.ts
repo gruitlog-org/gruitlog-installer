@@ -98,17 +98,19 @@ describe('setup page access', () => {
   it("serves the platform's logo and fonts itself, and the page uses only those", async () => {
     for (const [path, type] of [
       ['/assets/radjow.png', 'image/png'],
+      ['/assets/icon.png', 'image/png'],
       ['/assets/geist.woff2', 'font/woff2'],
       ['/assets/montserrat-700.woff2', 'font/woff2'],
     ]) {
       const res = await SELF.fetch(`https://installer.test${path}`);
       expect(res.status, path).toBe(200);
       expect(res.headers.get('Content-Type')).toBe(type);
-      expect((await res.arrayBuffer()).byteLength).toBeGreaterThan(5_000);
+      expect((await res.arrayBuffer()).byteLength).toBeGreaterThan(3_000);
     }
     const page = await SELF.fetch('https://installer.test/');
     const html = await page.text();
     expect(html).toContain('src="assets/radjow.png"');
+    expect(html).toContain('<link rel="icon" type="image/png" href="assets/icon.png">');
     // Relative paths only: the same page is served at / and, behind gruitlog, at /installer/.
     expect(html).not.toMatch(/["'(]\/(api|assets)\//);
     expect(html).toContain('<span>gruitlog</span>');

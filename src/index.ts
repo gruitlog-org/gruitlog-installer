@@ -14,6 +14,7 @@ import { localeOf, MESSAGES } from './i18n';
 import { loadState, publicUrl, rootSecret } from './state';
 import { CALLBACK_PATH, finishSignIn, startSignIn } from './oidc';
 import mark from './assets/radjow.png';
+import icon from './assets/icon.png';
 import geist from './assets/fonts/geist-latin-wght.woff2';
 import montserrat from './assets/fonts/montserrat-latin-700.woff2';
 
@@ -22,6 +23,7 @@ import montserrat from './assets/fonts/montserrat-latin-700.woff2';
 // Fonts: SIL Open Font License, see src/assets/fonts/LICENSE-*.txt.
 const ASSETS: Record<string, { body: ArrayBuffer; type: string }> = {
   '/assets/radjow.png': { body: mark, type: 'image/png' },
+  '/assets/icon.png': { body: icon, type: 'image/png' },
   '/assets/geist.woff2': { body: geist, type: 'font/woff2' },
   '/assets/montserrat-700.woff2': { body: montserrat, type: 'font/woff2' },
 };
