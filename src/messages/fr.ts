@@ -69,6 +69,7 @@ export default {
     quickAccount: 'Compte Cloudflare',
     quickAdmins: 'Administrateurs',
     quickRest: 'Tout le reste est rempli - cliquez sur Installer.',
+    unapplied: 'Votre modification est enregistrée, mais pas encore appliquée. Cliquez sur Poursuivre l’installation.',
     rerun: 'Chaque étape peut être relancée sans risque - interrompue ou échouée ? Cliquez simplement à nouveau.',
     stepsDetails: 'Détails de l’installation',
     selfNote: 'Cette mise à jour apporte un nouvel installateur. Il est d’abord installé, par-dessus celui-ci, puis exécute le reste de la mise à jour. Si cela échoue, rien ne change et cet installateur continue de fonctionner. Le nouvel installateur ne démarre pas (cette page ne se charge plus) ? Rétablissez-le dans le tableau de bord Cloudflare : <em>Workers &amp; Pages → <span data-self-script>radjow-installer</span> → Deployments</em> → la version précédente → <em>Rollback</em>.',

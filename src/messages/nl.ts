@@ -79,6 +79,7 @@ const nl = {
     quickAccount: 'Cloudflare-account',
     quickAdmins: 'Beheerders',
     quickRest: 'Al de rest is ingevuld - klik op Installeren.',
+    unapplied: 'Je wijziging is bewaard, maar werkt nog niet. Klik op Verder installeren.',
     rerun: 'Elke stap kan veilig opnieuw uitgevoerd worden - onderbroken of mislukt? Klik gewoon opnieuw.',
     stepsDetails: 'Details van de installatie',
     // Compose mode: the installer wrote compose.yaml and waits for its owner.

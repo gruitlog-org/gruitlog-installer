@@ -263,6 +263,7 @@ const render = (lang: Locale, p: Messages['page'], texts: string) => /* html */ 
       <p>${p.quickRest}</p>
       <div data-quick-version style="display:grid;gap:6px"><label for="quick-version">${p.version}</label><select id="quick-version"></select></div>
       <div class="row"><button data-run>${p.install}</button></div>
+      <p class="hidden" data-unapplied>${p.unapplied}</p>
       <p class="soft hidden" data-progress></p>
       <p class="error" data-error></p>
       <details data-steps-box>
@@ -393,6 +394,10 @@ for (const [id, title] of Object.entries(ADVANCED)) { const el = $('#' + id); if
 $('#s-install h2').textContent = M.install;
 $('[data-run]').classList.add('big');
 
+// Installed, and a setting changed since (the address, say): the steps that
+// put it to work are still to run. Not an update under way, which has its own.
+const unapplied = () => !!(status && status.installed && status.release && status.release.version === status.installed.version && status.steps.some(x => x.status !== 'done'));
+
 function render() {
   const s = status;
   // Which release this installer itself came from (INSTALLER_RELEASE): after
@@ -435,11 +440,12 @@ function render() {
   const chosen = $('#quick-version').value;
   const updating = s.installed && chosen && s.installed.version !== chosen;
   const sameRelease = s.release && chosen === s.release.version;
-  $('[data-run]').textContent = updating ? fmt(M.updateTo, { version: chosen }) : sameRelease && s.steps.some(x => x.status === 'done') && !s.installed ? M.continueInstall : M.install;
+  $('[data-run]').textContent = unapplied() ? M.continueInstall : updating ? fmt(M.updateTo, { version: chosen }) : sameRelease && s.steps.some(x => x.status === 'done') && !s.installed ? M.continueInstall : M.install;
   const selfStep = s.steps.some(x => x.id === 'installer:self');
   $('[data-self-note]').classList.toggle('hidden', !selfStep);
-  set('#s-install', s.installed, '');
-  $('#s-done').classList.toggle('hidden', !s.installed);
+  set('#s-install', s.installed && !unapplied(), '');
+  $('[data-unapplied]').classList.toggle('hidden', running || !unapplied());
+  $('#s-done').classList.toggle('hidden', !s.installed || unapplied());
   if (s.installed) { $('[data-url]').href = s.address.publicUrl; $('[data-url]').textContent = s.address.publicUrl; openLink(); probe(); }
   const viaRadjow = s.access && s.access.via === 'radjow';
   $('[data-access]').classList.toggle('hidden', !(s.access && s.access.email));
@@ -734,6 +740,8 @@ document.addEventListener('submit', async (ev) => {
     if (form.dataset.form === 'cloudflare') form.token.value = '';
     if (form.dataset.form === 'login-provider') form.clientSecret.value = '';
     if (form.dataset.form === 'mail') { form.apiKey.value = ''; $('[data-mail-note]').textContent = result.mailApplied === 'applied' ? M.mailApplied : M.mailLater; }
+    // Installed: put a new address or sign-in to work right away.
+    if (['address', 'login-provider'].includes(form.dataset.form) && unapplied() && !running) { $('#s-install').scrollIntoView({ behavior: 'smooth' }); await runAll(status.installed.version); }
     if (form.dataset.form === 'admins') $('[data-admins-note]').textContent = result.adminsApplied === 'applied' ? M.adminsApplied : M.adminsLater;
   } catch (e) { err.textContent = e.message; if (e.data && e.data.checks) showChecks(e.data.checks); } finally { button.disabled = false; }
 });
@@ -742,11 +750,12 @@ document.addEventListener('submit', async (ev) => {
 function progress(text) { const el = $('[data-progress]'); el.textContent = text; el.classList.toggle('hidden', !text); }
 
 let running = false;
-async function runAll() {
+async function runAll(only) {
   running = true; render(); const err = $('#s-install [data-error]'); err.textContent = '';
   try {
     // The version picked right here first (a fresh install, or an update).
-    const version = $('#quick-version').value;
+    // (only: that one - applying a change must not become an update.)
+    const version = typeof only === 'string' ? only : $('#quick-version').value;
     if (!version) throw new Error(M.noVersion);
     if (!status.release || status.release.version !== version) { status = await api('api/release', { version }); render(); }
     const total = status.steps.length;
@@ -768,7 +777,7 @@ async function runAll() {
   } catch (e) { err.textContent = e.message; if (e.data && e.data.needsToken) $('#token').focus(); }
   finally { running = false; progress(''); await refresh().catch(() => {}); }
 }
-$('[data-run]').addEventListener('click', runAll);
+$('[data-run]').addEventListener('click', () => runAll(unapplied() ? status.installed.version : undefined));
 $('[data-logout-button]').addEventListener('click', async () => { await api('api/logout', {}); show(false); });
 
 (async () => {

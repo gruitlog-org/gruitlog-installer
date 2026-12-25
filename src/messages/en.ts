@@ -69,6 +69,7 @@ export default {
     quickAccount: 'Cloudflare account',
     quickAdmins: 'Administrators',
     quickRest: 'Everything else is filled in - click Install.',
+    unapplied: 'Your change is saved, but does not work yet. Click Continue installing.',
     rerun: 'Every step can safely be run again - interrupted or failed? Just click again.',
     stepsDetails: 'Installation details',
     selfNote: 'This update brings a new installer. It is installed first, over this one, and then carries out the rest of the update. If that fails, nothing changes and this installer keeps working. New installer won’t start (this page no longer loads)? Roll it back in the Cloudflare dashboard: <em>Workers &amp; Pages → <span data-self-script>radjow-installer</span> → Deployments</em> → the previous version → <em>Rollback</em>.',
