@@ -1,4 +1,4 @@
-// The handoff from the bootstrapper (radjow-bootstrapper,
+// The handoff from the bootstrapper (gruitlog-bootstrapper,
 // gruitlog.kaboutersoft.be). It uploads this installer onto the visitor's own
 // Cloudflare account with one secret, BOOTSTRAP_CONFIG, and sends the
 // browser to /handoff?code=… — the page posts the code to /api/handoff:
@@ -167,7 +167,7 @@ export async function handoff(env: Env, state: InstallerState, code: string, ins
   try {
     await new Cloudflare(config.cloudflareToken, env.CLOUDFLARE_API_BASE).putSecret(config.accountId, installerScript, 'BOOTSTRAP_CONFIG', JSON.stringify(IMPORTED_STUB));
   } catch (err) {
-    console.warn('radjow-installer: could not replace BOOTSTRAP_CONFIG after the handoff', (err as Error).message);
+    console.warn('gruitlog-installer: could not replace BOOTSTRAP_CONFIG after the handoff', (err as Error).message);
   }
   const session = await newSessionCookie(env, owner.email);
   return { ok: true, recoveryCode, email: owner.email, cookie: session.cookie, firstImport };

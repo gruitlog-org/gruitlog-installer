@@ -39,11 +39,11 @@ export class AutoUpdateRunner {
       const outcome = await runnerStep(runnerHooks.env(this.env));
       runnerHooks.steps++;
       next = outcome.next;
-      if (outcome.result.action !== 'none') console.log('radjow-installer: automatic update', outcome.result.action, outcome.result.detail ?? '');
+      if (outcome.result.action !== 'none') console.log('gruitlog-installer: automatic update', outcome.result.action, outcome.result.detail ?? '');
     } catch (err) {
       // Not the step itself (driveStep records those): KV or the release
       // index unreachable - try again shortly; the cron's watchdog stays.
-      console.error('radjow-installer: automatic update runner', (err as Error).message);
+      console.error('gruitlog-installer: automatic update runner', (err as Error).message);
       next = RUNNER_SAFETY_MS;
     }
     if (next === null) await this.state.storage.deleteAlarm();

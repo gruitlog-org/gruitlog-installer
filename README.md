@@ -1,14 +1,14 @@
-# radjow-installer
+# gruitlog-installer
 
 Installs [gruitlog](https://github.com/gruitlog-org) on a brewery's **own**
 Cloudflare account, so its recipes and registers live there and nowhere else.
 It deploys the three gruitlog Workers from a published release
-([radjow-releases](https://github.com/gruitlog-org/radjow-releases)), creates
+([gruitlog-releases](https://github.com/gruitlog-org/gruitlog-releases)), creates
 their database and storage, generates every secret, and keeps the
 installation up to date. Cloudflare only.
 
 Not in use yet: the bootstrapper that puts it on an account
-(`radjow-bootstrapper`, below) is still to be made, and there is no release.
+(`gruitlog-bootstrapper`, below) is still to be made, and there is no release.
 
 Taken from [arcanum-installer](https://github.com/arcanum-pos/arcanum-installer)
 (commit `5a0e195`), same author, same licence. Left out: Kubernetes, Docker and
@@ -26,7 +26,7 @@ another login provider. A fix in one belongs in the other.
    none, creates this installation's own OAuth client at
    `login.kaboutersoft.be`, uploads this installer (from the latest
    release) with its KV and two secrets, and sends you to
-   `https://radjow-installer.<subdomain>.workers.dev/handoff?code=…`. The
+   `https://gruitlog-installer.<subdomain>.workers.dev/handoff?code=…`. The
    token is never stored on kaboutersoft.be's side.
 3. The handoff signs you in and shows a **recovery code once** — keep it.
    From then on you sign in with your account (`login.kaboutersoft.be`), or
@@ -63,7 +63,7 @@ exists — `<name>` is the installation's, below):
   Optionally `"instance": { "kind": "single" | "admins" | "internal",
   "channel": "stable" | "dev" }` — only for the platform's own
   installations (the bootstrapper's platform admins). `kind` is the
-  backend's `ORG_CREATION` (one brewery / the admins create several / the demo, which radjow-backend
+  backend's `ORG_CREATION` (one brewery / the admins create several / the demo, which gruitlog-backend
   does not know yet),
   `channel: "dev"` also offers development builds (`releases-dev.json`, next
   to `releases.json`). Kept in the installer's state, so every update and
@@ -133,7 +133,7 @@ its own address with a new handoff link (and recovery code).
 ## Updates — the installer first
 
 Every release carries the installer (`manifest.installer` in
-radjow-releases). Updating to a release whose installer differs from the
+gruitlog-releases). Updating to a release whose installer differs from the
 running one (`INSTALLER_RELEASE`) starts with **"De installer zelf
 bijwerken"**: the installer records the deployment that's live now, then
 uploads the release's installer over itself — same Worker name, its own KV
@@ -141,7 +141,7 @@ uploads the release's installer over itself — same Worker name, its own KV
 The next step already runs on the new installer. If that upload fails,
 nothing else runs and nothing changed: the old installer keeps running.
 If the new installer doesn't start at all: Cloudflare dashboard → *Workers
-& Pages* → *radjow-installer* → *Deployments* → the previous version →
+& Pages* → *gruitlog-installer* → *Deployments* → the previous version →
 *Rollback*.
 
 With your own domain (Geavanceerd) on a bootstrapped installation, the
@@ -224,7 +224,7 @@ are passed through untranslated, inside a translated sentence.
 npm ci
 npm test          # end-to-end against a fake Cloudflare API, a fake release and a fake login provider
 npx wrangler dev  # needs a .dev.vars with INSTALLER_STATE_KEY and BOOTSTRAP_CONFIG (.dev.vars.example)
-node test/make-fixture.mjs ../radjow-releases/dist  # after a change of the release contract
+node test/make-fixture.mjs ../gruitlog-releases/dist  # after a change of the release contract
 ```
 
 ## License
@@ -241,5 +241,5 @@ FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full text.
 In short: free to use, self-host, modify, host for others and charge for
 hosting or support — but if you run a modified version for users over a
 network, you must offer those users its source code (AGPL §13). The app's
-"Broncode" link (the `SOURCE_URL` setting of radjow-bff) is how an
+"Broncode" link (the `SOURCE_URL` setting of gruitlog-bff) is how an
 installation points its users to that source.

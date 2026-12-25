@@ -1,6 +1,6 @@
 export interface Env {
   // The installer's own state (see state.ts). Created by the bootstrapper
-  // (title radjow-installer-INSTALLER_STATE).
+  // (title gruitlog-installer-INSTALLER_STATE).
   INSTALLER_STATE: KVNamespace;
   // Set once by the bootstrapper (gruitlog.kaboutersoft.be), random, never
   // changed: the root of the key that encrypts the stored Cloudflare token
@@ -11,7 +11,7 @@ export interface Env {
   BOOTSTRAP_CONFIG?: string;
   // The release this installer was uploaded from.
   INSTALLER_RELEASE?: string;
-  // releases.json of radjow-releases (not the rate-limited GitHub API).
+  // releases.json of gruitlog-releases (not the rate-limited GitHub API).
   RELEASES_INDEX_URL: string;
   // Automatic updates (auto-update.ts): service bindings the installer gives
   // itself on its own update (steps.ts 'installer:self') - the backend for

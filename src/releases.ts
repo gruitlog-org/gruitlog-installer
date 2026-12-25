@@ -1,4 +1,4 @@
-// Reading published gruitlog releases (gruitlog-org/radjow-releases): the
+// Reading published gruitlog releases (gruitlog-org/gruitlog-releases): the
 // releases.json index, a release's manifest, and its files — every file
 // checked against the size and sha256 in the manifest before use.
 import { sha256Hex } from './crypto';
@@ -67,7 +67,7 @@ export async function fetchIndex(indexUrl: string): Promise<ReleaseIndex> {
 
 // -1 / 0 / 1: "0.1.24" < "0.1.25-dev.1" < "0.1.25-dev.2" < "0.1.25" —
 // numeric parts, then a release above its own pre-releases, then the
-// pre-release parts (numbers numerically). As radjow-releases' lib.mjs.
+// pre-release parts (numbers numerically). As gruitlog-releases' lib.mjs.
 export function compareVersions(a: string, b: string): number {
   const split = (v: string) => [v.split('-')[0], v.split('-').slice(1).join('-')] as const;
   const [[ca, pa], [cb, pb]] = [split(a), split(b)];

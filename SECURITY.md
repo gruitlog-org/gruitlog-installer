@@ -21,4 +21,4 @@ your own installation or the demo.
 ## Supported versions
 
 Only the latest release is supported. Installations update through their
-installer; see the release notes at https://github.com/gruitlog-org/radjow-releases/releases.
+installer; see the release notes at https://github.com/gruitlog-org/gruitlog-releases/releases.

@@ -261,7 +261,7 @@ describe('fresh install', () => {
     expect(binding('radjow-backend', 'INSTANCE_ADMIN_EMAILS')).toMatchObject({ type: 'secret_text', text: 'bert@scouts.test, *@leiding.test' });
     // An own instance: its first org only.
     expect(binding('radjow-backend', 'ORG_CREATION')).toEqual({ type: 'plain_text', name: 'ORG_CREATION', text: 'single' });
-    expect(binding('radjow-bff', 'SOURCE_URL').text).toBe('https://github.com/gruitlog-org/radjow-releases/releases/tag/v0.1.1');
+    expect(binding('radjow-bff', 'SOURCE_URL').text).toBe('https://github.com/gruitlog-org/gruitlog-releases/releases/tag/v0.1.1');
     // Never: dev-only settings, or optional ones nobody gave.
     const all = [...fakes.cf.scripts.values()].flatMap((s) => s.metadata.bindings.map((b: any) => b.name));
     for (const absent of ['BACKEND_LOCAL_URL', 'FRONTENDS_LOCAL_URL', 'DEFAULT_IDP_SCOPES', 'DEMO_INSTALL_URL']) expect(all).not.toContain(absent);
@@ -683,6 +683,15 @@ describe('gruitlog, called Radjow before: a release names its parts either way',
     expect(binding('radjow-bff', 'GIT_COMMIT_SHA').text).toMatch(/^[0-9a-f]{40}$/);
     const db = [...fakes.cf.d1.values()][0];
     expect(db.queries.filter((q) => q.includes(NEXT_MIGRATION.sql))).toHaveLength(1);
+  });
+
+  it('a first install from a release with the new names', async () => {
+    await fakes.releases.renameParts('0.1.1');
+    await configure();
+    const run = await runAll();
+    expect(run.failed, run.detail).toBeNull();
+    expect([...fakes.cf.scripts.keys()].sort()).toEqual(['radjow-backend', 'radjow-bff', 'radjow-frontends']);
+    expect(binding('radjow-bff', 'FRONTENDS').service).toBe('radjow-frontends');
   });
 
   it('finds the releases whether or not their repository has its new name yet - only at gruitlog-org', async () => {

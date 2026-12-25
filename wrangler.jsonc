@@ -3,8 +3,8 @@
 	// On the account that will host gruitlog: uploaded there by the
 	// bootstrapper (gruitlog.kaboutersoft.be, from the latest release). It installs and updates
 	// the three gruitlog Workers from the published release bundles
-	// (gruitlog-org/radjow-releases) — and, on an update, itself first.
-	"name": "radjow-installer",
+	// (gruitlog-org/gruitlog-releases) — and, on an update, itself first.
+	"name": "gruitlog-installer",
 	"main": "src/index.ts",
 	"compatibility_date": "2026-08-20",
 	// Its setup page starts on workers.dev (admins sign in with their account),
@@ -12,11 +12,11 @@
 	"workers_dev": true,
 	// The installer's own state: configuration, resource ids, progress, and
 	// (encrypted) the Cloudflare token and generated secrets. No id: the
-	// bootstrapper creates the namespace (title radjow-installer-INSTALLER_STATE).
+	// bootstrapper creates the namespace (title gruitlog-installer-INSTALLER_STATE).
 	"kv_namespaces": [{ "binding": "INSTALLER_STATE" }],
 	"vars": {
 		// Where the list of releases is read from (not the rate-limited GitHub API).
-		"RELEASES_INDEX_URL": "https://raw.githubusercontent.com/gruitlog-org/radjow-releases/main/releases.json"
+		"RELEASES_INDEX_URL": "https://raw.githubusercontent.com/gruitlog-org/gruitlog-releases/main/releases.json"
 	},
 	// The logo and fonts (the platform's own: footprints, Geist, Montserrat
 	// Bold) are bundled into the Worker as binary modules — the setup page

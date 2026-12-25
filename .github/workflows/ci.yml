@@ -1,7 +1,7 @@
 # Every push and pull request: the same checks as arcanum-auth's (its
 # HARDENING.md), without the ZAP scan - the installer only starts against a
 # real installation. A push deploys nothing (installations get the installer
-# from radjow-releases), but a red run here means the next build shouldn't
+# from gruitlog-releases), but a red run here means the next build shouldn't
 # ship.
 name: CI
 

@@ -1,6 +1,6 @@
-// radjow-installer — on the account that will host gruitlog, uploaded there
+// gruitlog-installer — on the account that will host gruitlog, uploaded there
 // by the bootstrapper (gruitlog.kaboutersoft.be, handed over via /handoff). Its setup page installs the three
-// gruitlog Workers from a published release (gruitlog-org/radjow-releases),
+// gruitlog Workers from a published release (gruitlog-org/gruitlog-releases),
 // and updates them — itself first. See README.md.
 import type { Env } from './env';
 import { handleApi } from './api';
@@ -18,7 +18,7 @@ import icon from './assets/icon.png';
 import geist from './assets/fonts/geist-latin-wght.woff2';
 import montserrat from './assets/fonts/montserrat-latin-700.woff2';
 
-// The platform's own brand assets (see radjow-frontends src/shared): the
+// The platform's own brand assets (see gruitlog-frontends src/shared): the
 // grain trail, Geist for text, Montserrat Bold for the "gruitlog" wordmark.
 // Fonts: SIL Open Font License, see src/assets/fonts/LICENSE-*.txt.
 const ASSETS: Record<string, { body: ArrayBuffer; type: string }> = {
@@ -70,14 +70,14 @@ export default {
     if (!rootSecret(env)) return;
     try {
       const result = await autoUpdateTick(env);
-      if (result.action !== 'none') console.log('radjow-installer: automatic update', result.action, result.detail ?? '');
+      if (result.action !== 'none') console.log('gruitlog-installer: automatic update', result.action, result.detail ?? '');
     } catch (err) {
-      console.error('radjow-installer: automatic update tick failed', (err as Error).message);
+      console.error('gruitlog-installer: automatic update tick failed', (err as Error).message);
     }
     try {
       await morningNotify(env);
     } catch (err) {
-      console.error('radjow-installer: notifications failed', (err as Error).message);
+      console.error('gruitlog-installer: notifications failed', (err as Error).message);
     }
   },
 };

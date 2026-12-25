@@ -1,19 +1,19 @@
 {
  "components": {
   "radjow-frontends": {
-   "repo": "https://github.com/gruitlog-org/radjow-frontends",
+   "repo": "https://github.com/gruitlog-org/gruitlog-frontends",
    "commit": "ac679e6a407dacf208093a008790d41b909cb0e7",
-   "source": "https://github.com/gruitlog-org/radjow-frontends/tree/ac679e6a407dacf208093a008790d41b909cb0e7"
+   "source": "https://github.com/gruitlog-org/gruitlog-frontends/tree/ac679e6a407dacf208093a008790d41b909cb0e7"
   },
   "radjow-backend": {
-   "repo": "https://github.com/gruitlog-org/radjow-backend",
+   "repo": "https://github.com/gruitlog-org/gruitlog-backend",
    "commit": "9e07fc6a8dd86a6507f0ba9481c9956d24b5ff49",
-   "source": "https://github.com/gruitlog-org/radjow-backend/tree/9e07fc6a8dd86a6507f0ba9481c9956d24b5ff49"
+   "source": "https://github.com/gruitlog-org/gruitlog-backend/tree/9e07fc6a8dd86a6507f0ba9481c9956d24b5ff49"
   },
   "radjow-bff": {
-   "repo": "https://github.com/gruitlog-org/radjow-bff",
+   "repo": "https://github.com/gruitlog-org/gruitlog-bff",
    "commit": "745922cb96996cbaa7db4dadd09d90c72756f77a",
-   "source": "https://github.com/gruitlog-org/radjow-bff/tree/745922cb96996cbaa7db4dadd09d90c72756f77a"
+   "source": "https://github.com/gruitlog-org/gruitlog-bff/tree/745922cb96996cbaa7db4dadd09d90c72756f77a"
   }
  },
  "workers": {

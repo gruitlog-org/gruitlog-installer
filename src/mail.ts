@@ -1,7 +1,7 @@
 // How this installation sends mail (invitations, what is due): one mail
 // service with a free plan and its key. Kept sealed in the installer's state
-// and given to radjow-backend as the secret MAIL_CONFIG, right away when it
-// is installed, and on every later upload. radjow-backend src/mail.ts sends.
+// and given to gruitlog-backend as the secret MAIL_CONFIG, right away when it
+// is installed, and on every later upload. gruitlog-backend src/mail.ts sends.
 import type { Env } from './env';
 import { unsealValue, type InstallerState } from './state';
 

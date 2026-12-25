@@ -94,7 +94,7 @@ export function installerScript(state: InstallerState, request: Request): string
   return state.behindRadjow?.script ?? deployedName(state, 'radjow-installer');
 }
 
-// MAIL_CONFIG on radjow-backend right away, when it exists and the token's at
+// MAIL_CONFIG on gruitlog-backend right away, when it exists and the token's at
 // hand; else the next Installeren/Bijwerken gives it.
 async function applyMail(env: Env, state: InstallerState, sessionId: string, config: MailConfig | null): Promise<'applied' | 'later'> {
   const token = await tokenFor(env, state, sessionId);
@@ -110,7 +110,7 @@ async function applyMail(env: Env, state: InstallerState, sessionId: string, con
   return 'applied';
 }
 
-// INSTANCE_ADMIN_EMAILS on radjow-backend right away, when it exists and the
+// INSTANCE_ADMIN_EMAILS on gruitlog-backend right away, when it exists and the
 // token's at hand (else the next Installeren/Bijwerken gives it — the
 // backend's step is redone). Without this, a new admin could open the
 // installer (it reads its own list) but the console wouldn't offer it.

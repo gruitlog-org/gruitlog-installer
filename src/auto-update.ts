@@ -88,7 +88,7 @@ export async function autoUpdateInfo(env: Env, state: InstallerState, now = new 
       const { newest } = pickRelease(installable(await releaseIndexFor(env.RELEASES_INDEX_URL, 'stable')), state.installed.version, now);
       if (newest) pending = { version: newest.entry.version, installFrom: newest.from === null ? null : new Date(newest.from).toISOString(), urgent: newest.entry.urgent === true, notesUrl: newest.entry.notes_url };
     } catch (err) {
-      console.warn('radjow-installer: releases.json unreadable', (err as Error).message);
+      console.warn('gruitlog-installer: releases.json unreadable', (err as Error).message);
     }
   }
   return { ...status, nextWindow: nextWindow(now, timeZoneOf(state)).toISOString(), pending };
@@ -128,22 +128,22 @@ export async function quietCheck(env: Env, state: InstallerState, now: Date): Pr
   const key = state.secrets ? (JSON.parse(await unsealValue(env, state, state.secrets)) as Record<string, string>)[INSTALLER_KEY_SECRET] : undefined;
   const backend = env.BACKEND;
   if (!backend || !key) {
-    console.log('radjow-installer: no activity check yet (binding or key missing) - the window only');
+    console.log('gruitlog-installer: no activity check yet (binding or key missing) - the window only');
     return { ok: true, fallback: true };
   }
   let res: Response;
   try {
     res = await backend.fetch('https://radjow-backend/internal/activity', { headers: { 'X-Installer-Key': key } });
   } catch (err) {
-    console.warn('radjow-installer: activity check failed', (err as Error).message);
+    console.warn('gruitlog-installer: activity check failed', (err as Error).message);
     return { ok: false, reason: 'unknown' };
   }
   if (res.status === 404) {
-    console.log('radjow-installer: the backend has no activity check yet - the window only');
+    console.log('gruitlog-installer: the backend has no activity check yet - the window only');
     return { ok: true, fallback: true };
   }
   if (!res.ok) {
-    console.warn('radjow-installer: activity check answered', res.status);
+    console.warn('gruitlog-installer: activity check answered', res.status);
     return { ok: false, reason: 'unknown' };
   }
   const body = (await res.json().catch(() => null)) as { lastActivityAt?: unknown } | null;
@@ -205,7 +205,7 @@ export async function autoUpdateTick(env: Env, now = new Date()): Promise<TickRe
   try {
     target = pickRelease(installable(await releaseIndexFor(env.RELEASES_INDEX_URL, 'stable')), state.installed.version, now).target;
   } catch (err) {
-    console.warn('radjow-installer: releases.json unreadable', (err as Error).message);
+    console.warn('gruitlog-installer: releases.json unreadable', (err as Error).message);
     return { action: 'none' };
   }
   if (!target) return { action: 'none' };
@@ -217,7 +217,7 @@ export async function autoUpdateTick(env: Env, now = new Date()): Promise<TickRe
   try {
     await selectRelease(env, state, target, ownScript(state), t);
   } catch (err) {
-    console.warn('radjow-installer: release not readable', target.version, (err as Error).message);
+    console.warn('gruitlog-installer: release not readable', target.version, (err as Error).message);
     return { action: 'none' };
   }
   auto.running = { version: target.version, from: state.installed.version, startedAt: now.toISOString(), night, retries: 0, notesUrl: target.notes_url };

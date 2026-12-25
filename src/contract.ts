@@ -1,4 +1,4 @@
-// From a release's Worker descriptor (radjow-releases scripts/lib.mjs
+// From a release's Worker descriptor (gruitlog-releases scripts/lib.mjs
 // describeWorker) + this installation's answers and resources to the
 // metadata of a Cloudflare script upload. Pure — tested in test/contract.test.ts.
 import { TextError } from './i18n';
@@ -54,7 +54,7 @@ export interface InstallContext {
   orgCreation?: OrgCreation;
   // The demo only: the backend's DEMO_INSTALL_URL.
   demoInstallUrl?: string;
-  // A release's Worker name (`radjow-backend`) → the one on this account
+  // A release's Worker name (`gruitlog-backend`) → the one on this account
   // (state.ts deployedName). Unset: the same name.
   serviceName?: (logical: string) => string;
 }
@@ -224,9 +224,9 @@ export function secretsNeeded(descriptors: WorkerDescriptor[]): Record<string, s
   return needed;
 }
 
-// The installer's own upload (radjow-releases manifest.installer) — what
+// The installer's own upload (gruitlog-releases manifest.installer) — what
 // this installer sends when it uploads a release's installer over itself.
-// The bootstrapper (radjow-bootstrapper src/installer-upload.ts) builds
+// The bootstrapper (gruitlog-bootstrapper src/installer-upload.ts) builds
 // the same metadata for a new account. Its only resource is its KV; its
 // secrets are whatever the running installer has (`keep`, `bootstrap`),
 // re-sent unchanged — a script upload replaces every binding, so a secret

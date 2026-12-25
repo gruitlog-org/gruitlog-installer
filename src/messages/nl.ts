@@ -1,5 +1,5 @@
 // The installer's texts in Dutch — the source of truth; fr.ts and en.ts must
-// have exactly the same keys (test/messages.test.ts), like radjow-frontends'
+// have exactly the same keys (test/messages.test.ts), like gruitlog-frontends'
 // message sets. No runtime imports here: test/check-page-script.mjs loads
 // these files straight into Node.
 //

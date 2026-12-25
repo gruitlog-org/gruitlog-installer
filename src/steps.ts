@@ -195,7 +195,7 @@ export async function installContext(
     answers: await answersOf(ctx),
     optional: {
       // AGPL §13: where users find the source of exactly what runs here.
-      SOURCE_URL: `https://github.com/gruitlog-org/radjow-releases/releases/tag/v${release.version}`,
+      SOURCE_URL: `https://github.com/gruitlog-org/gruitlog-releases/releases/tag/v${release.version}`,
       GIT_COMMIT_SHA: Object.entries(release.manifest.components).find(([part]) => logicalName(part) === name)?.[1].commit ?? '',
       // Shown in the console footer (the second name: a bff from before 0.9.0).
       GRUITLOG_VERSION: release.version,
@@ -361,7 +361,7 @@ export async function runStep(id: string, ctx: StepContext): Promise<StepOutcome
     const worker = release.blueprint.workers.find((w) => w.name === name);
     if (!worker) throw new Error(s.notInRelease(name));
     const descriptor = await fetchReleaseJson<WorkerDescriptor>(release.manifestUrl, release.manifest, worker.file);
-    // The release's name (`radjow-bff`) is the step's; on the account it's the instance's.
+    // The release's name (`gruitlog-bff`) is the step's; on the account it's the instance's.
     const script = deployedName(state, name);
     const url = publicUrl(state)!;
     const secrets = await secretsOf(ctx);
@@ -471,7 +471,7 @@ async function ensureSchedule(cf: Cloudflare, accountId: string, script: string,
     if (state.autoUpdate?.schedule) delete state.autoUpdate.schedule;
   } catch (err) {
     const detail = (err as Error).message;
-    console.warn('radjow-installer: could not set its own schedule', detail);
+    console.warn('gruitlog-installer: could not set its own schedule', detail);
     state.autoUpdate = { ...state.autoUpdate, schedule: { detail, at: new Date().toISOString() } };
   }
 }

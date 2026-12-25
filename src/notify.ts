@@ -1,4 +1,4 @@
-// The brewery's notifications (radjow-backend src/notify): what is due, on
+// The brewery's notifications (gruitlog-backend src/notify): what is due, on
 // the phones that asked for it. They need a clock, and a free Cloudflare
 // account has only 5: so they go along with the installer's own scheduled
 // task. In the morning, not in the quiet hours. The backend remembers whom it
@@ -28,6 +28,6 @@ export async function morningNotify(env: Env, now = new Date()): Promise<number>
     sent += body.sent;
     if (!body.left) break;
   }
-  if (sent) console.log('radjow-installer: notifications sent', sent);
+  if (sent) console.log('gruitlog-installer: notifications sent', sent);
   return sent;
 }

@@ -41,7 +41,7 @@ const render = (lang: Locale, p: Messages['page'], texts: string) => /* html */ 
 <title>${p.title}</title>
 <link rel="icon" type="image/png" href="assets/icon.png">
 <style>
-  /* The platform's own look (radjow-frontends src/shared/globals.css +
+  /* The platform's own look (gruitlog-frontends src/shared/globals.css +
      shadcn components): neutral oklch tokens, Geist, radius 0.625rem, and
      the "gruitlog" wordmark in Montserrat Bold next to the grain trail. */
   @font-face { font-family: "Geist Variable"; font-style: normal; font-display: swap; font-weight: 100 900; src: url(assets/geist.woff2) format("woff2-variations"); }
@@ -320,7 +320,7 @@ const render = (lang: Locale, p: Messages['page'], texts: string) => /* html */ 
   <img src="assets/radjow.png" alt="">
   <a href="https://kaboutersoft.be" target="_blank" rel="noopener noreferrer">${p.servedBy}</a>
   <span aria-hidden="true">·</span>
-  <a href="https://github.com/gruitlog-org/radjow-installer" target="_blank" rel="noopener noreferrer" title="${p.freeSoftware}">${p.sourceCode}</a>
+  <a href="https://github.com/gruitlog-org/gruitlog-installer" target="_blank" rel="noopener noreferrer" title="${p.freeSoftware}">${p.sourceCode}</a>
   <span aria-hidden="true">·</span>
   <span data-installer-version title="${p.installerVersion}"></span>
 </footer>

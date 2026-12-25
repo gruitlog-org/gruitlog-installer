@@ -1,6 +1,6 @@
 // The installer in Dutch, French and English. One typed table per language
 // (src/messages/{nl,fr,en}.ts; nl is the source, fr/en have the same keys),
-// no i18n library — like radjow-frontends.
+// no i18n library — like gruitlog-frontends.
 //
 // Which language: `?lang=` (the page's NL · FR · EN picker; the choice is
 // also remembered in the browser, and the page puts it back in the URL),
