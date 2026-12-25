@@ -1,7 +1,7 @@
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	// On the account that will host gruitlog: uploaded there by the
-	// bootstrapper (radjow.kaboutersoft.be, from the latest release). It installs and updates
+	// bootstrapper (gruitlog.kaboutersoft.be, from the latest release). It installs and updates
 	// the three gruitlog Workers from the published release bundles
 	// (gruitlog-org/radjow-releases) — and, on an update, itself first.
 	"name": "radjow-installer",

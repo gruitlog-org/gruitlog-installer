@@ -15,9 +15,9 @@ Taken from [arcanum-installer](https://github.com/arcanum-pos/arcanum-installer)
 compose, e-mail and SMS settings, QR sign-in, and moving an installation to
 another login provider. A fix in one belongs in the other.
 
-## From radjow.kaboutersoft.be (bootstrapped)
+## From gruitlog.kaboutersoft.be (bootstrapped)
 
-1. Sign in at radjow.kaboutersoft.be → **Eigen installatie**. No Cloudflare
+1. Sign in at gruitlog.kaboutersoft.be → **Eigen installatie**. No Cloudflare
    account yet? The page explains how to make one (free). **Maak een
    token** opens Cloudflare's token page with the permissions filled in;
    paste the token back.

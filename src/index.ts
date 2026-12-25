@@ -1,5 +1,5 @@
 // radjow-installer — on the account that will host gruitlog, uploaded there
-// by the bootstrapper (radjow.kaboutersoft.be, handed over via /handoff). Its setup page installs the three
+// by the bootstrapper (gruitlog.kaboutersoft.be, handed over via /handoff). Its setup page installs the three
 // gruitlog Workers from a published release (gruitlog-org/radjow-releases),
 // and updates them — itself first. See README.md.
 import type { Env } from './env';

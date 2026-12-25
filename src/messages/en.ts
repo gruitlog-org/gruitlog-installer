@@ -28,7 +28,7 @@ export default {
     signIn: 'Sign in',
     signInAccountHint: 'With the account you are installing gruitlog with (<span data-login-issuer></span>).',
     signInWithAccount: 'Sign in with your account',
-    awaitingHandoff: 'This installer is ready on your Cloudflare account, but has not been handed over yet. Open it with the link you got on radjow.kaboutersoft.be - or start "Own installation" there again.',
+    awaitingHandoff: 'This installer is ready on your Cloudflare account, but has not been handed over yet. Open it with the link you got on gruitlog.kaboutersoft.be - or start "Own installation" there again.',
     recoveryTitle: 'Keep your recovery code',
     recoveryIntro: 'You are signed in as <strong data-recovery-email></strong>. From now on you sign in here with that account. If that ever fails (for example because the login provider can’t be reached), you get in with this recovery code:',
     recoveryOnce: 'It is shown only once - keep it somewhere safe, for example in your password manager. Anyone who has it can operate this installer. The previous recovery code (if there was one) no longer works.',
@@ -284,9 +284,9 @@ export default {
 
   handoff: {
     used: 'This link has already been used. Sign in with your account or with your recovery code.',
-    none: 'This installer was not set up through radjow.kaboutersoft.be - there is nothing to hand over.',
-    wrong: 'This link is not right. Open the installer with the link from radjow.kaboutersoft.be.',
-    expired: 'This link has expired. Start "Own installation" on radjow.kaboutersoft.be again - what is already there is kept.',
+    none: 'This installer was not set up through gruitlog.kaboutersoft.be - there is nothing to hand over.',
+    wrong: 'This link is not right. Open the installer with the link from gruitlog.kaboutersoft.be.',
+    expired: 'This link has expired. Start "Own installation" on gruitlog.kaboutersoft.be again - what is already there is kept.',
     otherAccount: (installed: string, offered: string) => `gruitlog is already (partly) installed on account ${installed} - not on ${offered}.`,
     otherName: (installed: string, offered: string) => `This installation is called ${installed} - its Workers and databases carry that name. It can’t become ${offered}.`,
   },

@@ -8,7 +8,7 @@ Please **don't open a public issue**. Report it privately instead:
 
 - on GitHub: this repository's **Security** tab → **Report a vulnerability**;
 - this applies to every part of gruitlog, including the sign-in service
-  login.kaboutersoft.be and radjow.kaboutersoft.be - report those here too.
+  login.kaboutersoft.be and gruitlog.kaboutersoft.be - report those here too.
 
 Describe what you found, how to reproduce it, and what an attacker could do
 with it. We'll confirm receipt, keep you informed, and credit you in the

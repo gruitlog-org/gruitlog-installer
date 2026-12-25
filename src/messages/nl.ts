@@ -38,7 +38,7 @@ const nl = {
     signIn: 'Aanmelden',
     signInAccountHint: 'Met het account waarmee je gruitlog installeert (<span data-login-issuer></span>).',
     signInWithAccount: 'Aanmelden met je account',
-    awaitingHandoff: 'Deze installer staat klaar op je Cloudflare-account, maar werd nog niet overgedragen. Open hem via de link die je op radjow.kaboutersoft.be kreeg - of start daar "Eigen installatie" opnieuw.',
+    awaitingHandoff: 'Deze installer staat klaar op je Cloudflare-account, maar werd nog niet overgedragen. Open hem via de link die je op gruitlog.kaboutersoft.be kreeg - of start daar "Eigen installatie" opnieuw.',
     recoveryTitle: 'Bewaar je herstelcode',
     recoveryIntro: 'Je bent aangemeld als <strong data-recovery-email></strong>. Voortaan meld je je hier aan met dat account. Lukt dat ooit niet (bijvoorbeeld omdat de login-provider onbereikbaar is), dan kom je binnen met deze herstelcode:',
     recoveryOnce: 'Hij wordt maar één keer getoond - bewaar hem op een veilige plek, bijvoorbeeld in je wachtwoordbeheerder. Wie hem heeft, kan deze installer bedienen. De vorige herstelcode (als er een was) werkt niet meer.',
@@ -303,9 +303,9 @@ const nl = {
   // The bootstrapper's link (bootstrap.ts).
   handoff: {
     used: 'Deze link werd al gebruikt. Meld je aan met je account of met je herstelcode.',
-    none: 'Deze installer werd niet via radjow.kaboutersoft.be klaargezet - er is niets over te dragen.',
-    wrong: 'Deze link klopt niet. Open de installer via de link van radjow.kaboutersoft.be.',
-    expired: 'Deze link is verlopen. Start "Eigen installatie" op radjow.kaboutersoft.be opnieuw - wat al klaarstaat blijft bewaard.',
+    none: 'Deze installer werd niet via gruitlog.kaboutersoft.be klaargezet - er is niets over te dragen.',
+    wrong: 'Deze link klopt niet. Open de installer via de link van gruitlog.kaboutersoft.be.',
+    expired: 'Deze link is verlopen. Start "Eigen installatie" op gruitlog.kaboutersoft.be opnieuw - wat al klaarstaat blijft bewaard.',
     otherAccount: (installed: string, offered: string) => `gruitlog is al (deels) geïnstalleerd op account ${installed} - niet op ${offered}.`,
     otherName: (installed: string, offered: string) => `Deze installatie heet ${installed} - haar Workers en databanken dragen die naam. Ze kan niet ${offered} gaan heten.`,
   },

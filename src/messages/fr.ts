@@ -28,7 +28,7 @@ export default {
     signIn: 'Se connecter',
     signInAccountHint: 'Avec le compte avec lequel vous installez gruitlog (<span data-login-issuer></span>).',
     signInWithAccount: 'Se connecter avec votre compte',
-    awaitingHandoff: 'Cet installateur est prêt sur votre compte Cloudflare, mais ne vous a pas encore été transmis. Ouvrez-le via le lien reçu sur radjow.kaboutersoft.be - ou relancez-y « Propre installation ».',
+    awaitingHandoff: 'Cet installateur est prêt sur votre compte Cloudflare, mais ne vous a pas encore été transmis. Ouvrez-le via le lien reçu sur gruitlog.kaboutersoft.be - ou relancez-y « Propre installation ».',
     recoveryTitle: 'Conservez votre code de récupération',
     recoveryIntro: 'Vous êtes connecté en tant que <strong data-recovery-email></strong>. Désormais, vous vous connectez ici avec ce compte. Si cela ne fonctionne pas un jour (par exemple parce que le fournisseur de connexion est injoignable), vous entrez avec ce code de récupération :',
     recoveryOnce: 'Il n’est affiché qu’une seule fois - conservez-le en lieu sûr, par exemple dans votre gestionnaire de mots de passe. Quiconque le possède peut utiliser cet installateur. Le code de récupération précédent (s’il y en avait un) ne fonctionne plus.',
@@ -284,9 +284,9 @@ export default {
 
   handoff: {
     used: 'Ce lien a déjà été utilisé. Connectez-vous avec votre compte ou avec votre code de récupération.',
-    none: 'Cet installateur n’a pas été préparé via radjow.kaboutersoft.be - il n’y a rien à transmettre.',
-    wrong: 'Ce lien n’est pas correct. Ouvrez l’installateur via le lien de radjow.kaboutersoft.be.',
-    expired: 'Ce lien a expiré. Relancez « Propre installation » sur radjow.kaboutersoft.be - ce qui est déjà prêt est conservé.',
+    none: 'Cet installateur n’a pas été préparé via gruitlog.kaboutersoft.be - il n’y a rien à transmettre.',
+    wrong: 'Ce lien n’est pas correct. Ouvrez l’installateur via le lien de gruitlog.kaboutersoft.be.',
+    expired: 'Ce lien a expiré. Relancez « Propre installation » sur gruitlog.kaboutersoft.be - ce qui est déjà prêt est conservé.',
     otherAccount: (installed: string, offered: string) => `gruitlog est déjà (partiellement) installé sur le compte ${installed} - pas sur ${offered}.`,
     otherName: (installed: string, offered: string) => `Cette installation s’appelle ${installed} - ses Workers et bases de données portent ce nom. Elle ne peut pas devenir ${offered}.`,
   },
