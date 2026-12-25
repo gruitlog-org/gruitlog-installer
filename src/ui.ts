@@ -320,7 +320,7 @@ const render = (lang: Locale, p: Messages['page'], texts: string) => /* html */ 
   <img src="assets/radjow.png" alt="">
   <a href="https://kaboutersoft.be" target="_blank" rel="noopener noreferrer">${p.servedBy}</a>
   <span aria-hidden="true">·</span>
-  <a href="https://github.com/radjow-org/radjow-installer" target="_blank" rel="noopener noreferrer" title="${p.freeSoftware}">${p.sourceCode}</a>
+  <a href="https://github.com/gruitlog-org/radjow-installer" target="_blank" rel="noopener noreferrer" title="${p.freeSoftware}">${p.sourceCode}</a>
   <span aria-hidden="true">·</span>
   <span data-installer-version title="${p.installerVersion}"></span>
 </footer>

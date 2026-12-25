@@ -27,7 +27,7 @@ const TOKEN_PERMISSIONS = [
 export const TOKEN_TEMPLATE_URL =
   'https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=' +
   encodeURIComponent(JSON.stringify(TOKEN_PERMISSIONS)) +
-  '&accountId=*&zoneId=all&name=radjow-installer';
+  '&accountId=*&zoneId=all&name=gruitlog-installer';
 
 const SESSION_TOKEN_TTL_S = 2 * 60 * 60;
 
@@ -41,7 +41,7 @@ export function suggestSubdomain(accountName: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 40);
-  return base || 'radjow';
+  return base || 'gruitlog';
 }
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {

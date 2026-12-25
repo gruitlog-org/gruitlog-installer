@@ -9,7 +9,7 @@ import { generateSecret, randomBytes, secretFits } from './crypto';
 import { installerUploadMetadata, secretsNeeded, uploadMetadata, type InstallContext, type WorkerDescriptor } from './contract';
 import { fetchManifest, fetchReleaseJson, type Manifest, type ReleaseIndexEntry } from './releases';
 import { addClientUris } from './auth-client';
-import { deployedName, directShouldClose, INSTALLER_KEY_SECRET, publicUrl, sealValue, unsealValue, type Blueprint, type InstallerState } from './state';
+import { deployedName, directShouldClose, INSTALLER_KEY_SECRET, logicalName, publicUrl, sealValue, unsealValue, type Blueprint, type InstallerState } from './state';
 import { messageOf, type Messages } from './i18n';
 import { AUTO_UPDATE_CRON } from './auto-update-rules';
 
@@ -51,18 +51,20 @@ export function blueprintFrom(manifest: Manifest, descriptors: WorkerDescriptor[
   const byName = new Map(descriptors.map((d) => [d.name, d]));
   const seen = new Set<string>();
   const workers: Blueprint['workers'] = [];
-  for (const name of order) {
+  for (const part of order) {
+    const name = logicalName(part);
     const d = byName.get(name);
-    if (!d) throw new Error(t.steps.releaseMissing(`${name}.json`));
+    if (!d) throw new Error(t.steps.releaseMissing(`${part}.json`));
     for (const b of d.bindings) if (b.type === 'service' && !seen.has(b.service)) throw new Error(t.steps.serviceNotYet(name, b.service));
     seen.add(name);
-    workers.push({ name, public_entry: d.public_entry, assets: !!d.assets, file: `${name}.json` });
+    workers.push({ name, public_entry: d.public_entry, assets: !!d.assets, file: `${part}.json` });
   }
   if (workers.filter((w) => w.public_entry).length !== 1) throw new Error(t.steps.publicWorkers);
   const kv = [...new Set(descriptors.flatMap((d) => d.bindings.filter((b) => b.type === 'kv_namespace').map((b) => (b as { namespace: string }).namespace)))];
   const assetWorker = workers.find((w) => w.assets);
-  const assetManifest = assetWorker ? `${assetWorker.name}-assets.json` : null;
-  const assetChunks = assetWorker ? Object.keys(manifest.files).filter((f) => f.startsWith(`${assetWorker.name}-assets-`)).sort() : [];
+  const assetPart = assetWorker?.file.replace(/\.json$/, '');
+  const assetManifest = assetPart ? `${assetPart}-assets.json` : null;
+  const assetChunks = assetPart ? Object.keys(manifest.files).filter((f) => f.startsWith(`${assetPart}-assets-`)).sort() : [];
   return { workers, databases: database.databases.map((d) => ({ name: d.name, tracked: d.tracked })), kv, assetManifest, assetChunks };
 }
 
@@ -193,9 +195,10 @@ export async function installContext(
     answers: await answersOf(ctx),
     optional: {
       // AGPL §13: where users find the source of exactly what runs here.
-      SOURCE_URL: `https://github.com/radjow-org/radjow-releases/releases/tag/v${release.version}`,
-      GIT_COMMIT_SHA: release.manifest.components[name]?.commit ?? '',
-      // Shown in the console footer.
+      SOURCE_URL: `https://github.com/gruitlog-org/radjow-releases/releases/tag/v${release.version}`,
+      GIT_COMMIT_SHA: Object.entries(release.manifest.components).find(([part]) => logicalName(part) === name)?.[1].commit ?? '',
+      // Shown in the console footer (the second name: a bff from before 0.9.0).
+      GRUITLOG_VERSION: release.version,
       RADJOW_VERSION: release.version,
       ...(state.login?.scopes ? { DEFAULT_IDP_SCOPES: state.login.scopes } : {}),
       ...(state.mail ? { MAIL_CONFIG: await unsealValue(ctx.env, state, state.mail) } : {}),

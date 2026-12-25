@@ -161,7 +161,7 @@ export const INSTALLER_KEY_SECRET = 'INSTALLER_INTERNAL_KEY';
 export async function loadState(env: Env): Promise<InstallerState> {
   const stored = await env.INSTALLER_STATE.get<InstallerState>(KEY, 'json');
   if (!stored) return { v: 1, salt: toBase64(randomBytes(16)), resources: { d1: {}, kv: {} }, steps: {} };
-  return stored;
+  return withLogicalNames(stored);
 }
 
 // KV takes one write per second per key: steps that finish quickly one after
@@ -193,10 +193,28 @@ export const unsealValue = (env: Env, state: InstallerState, value: Sealed) => u
 // of this state's steps and resources); on the account they carry the
 // instance's name. With the default name that's the same name.
 export const DEFAULT_INSTANCE = 'radjow';
+
+// gruitlog was called Radjow until 0.4.0. A release may name its parts
+// `radjow-…` or `gruitlog-…`: the same parts. This state keeps them under
+// the first, whichever the release says, so an installation made before the
+// new name keeps its database, storage and finished steps.
+export const logicalName = (name: string) => name.replace(/^gruitlog-/, 'radjow-');
+
+// A plan made by an installer that did not know both names yet (it only
+// updated itself): its names, as this one keeps them. File names stay the release's.
+export function withLogicalNames(state: InstallerState): InstallerState {
+  const blueprint = state.release?.blueprint;
+  if (blueprint) {
+    for (const w of blueprint.workers) w.name = logicalName(w.name);
+    for (const d of blueprint.databases) d.name = logicalName(d.name);
+    blueprint.kv = blueprint.kv.map(logicalName);
+  }
+  return state;
+}
 export const INSTANCE_NAME = /^[a-z][a-z0-9-]{0,19}$/;
 export const instanceOf = (state: InstallerState) => state.instanceName ?? DEFAULT_INSTANCE;
 export function deployedName(state: InstallerState, logical: string): string {
-  return logical.replace(/^radjow-/, `${instanceOf(state)}-`);
+  return logicalName(logical).replace(/^radjow-/, `${instanceOf(state)}-`);
 }
 
 // The bff on the account's workers.dev subdomain — always there, also as a fallback.

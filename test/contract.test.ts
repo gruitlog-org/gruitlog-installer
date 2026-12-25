@@ -52,7 +52,7 @@ describe('suggestSubdomain', () => {
     expect(suggestSubdomain("Bertcarels@gmail.com's Account")).toBe('bertcarels-gmail-com');
     expect(suggestSubdomain('Scouts Elewijt')).toBe('scouts-elewijt');
     expect(suggestSubdomain('Café Élan')).toBe('cafe-elan');
-    expect(suggestSubdomain('***')).toBe('radjow');
+    expect(suggestSubdomain('***')).toBe('gruitlog');
   });
 });
 

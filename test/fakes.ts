@@ -379,6 +379,17 @@ export class FakeReleases {
     return r;
   }
 
+  // The same release as after the new name: every part called `gruitlog-…`.
+  async renameParts(version: string): Promise<void> {
+    const old = this.versions.get(version)!;
+    const renamed = (s: string) => s.replaceAll('radjow-', 'gruitlog-');
+    const files = new Map([...old.files].map(([name, bytes]) => [renamed(name), enc.encode(renamed(new TextDecoder().decode(bytes)))]));
+    const sums: Record<string, { size: number; sha256: string }> = {};
+    for (const [name, bytes] of files) sums[name] = { size: bytes.length, sha256: await sha256(bytes) };
+    const components = Object.fromEntries(Object.entries(old.manifest.components).map(([name, c]) => [renamed(name), c]));
+    this.versions.set(version, { files, manifest: { ...old.manifest, format: 'gruitlog-release', components, files: sums } });
+  }
+
   private async publish(version: string, workers: Record<string, unknown>, database: unknown, installer?: unknown): Promise<Published> {
     const files = new Map<string, Uint8Array>();
     const put = (name: string, value: unknown) => files.set(name, enc.encode(typeof value === 'string' ? value : JSON.stringify(value)));

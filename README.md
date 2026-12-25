@@ -1,9 +1,9 @@
 # radjow-installer
 
-Installs [gruitlog](https://github.com/radjow-org) on a brewery's **own**
+Installs [gruitlog](https://github.com/gruitlog-org) on a brewery's **own**
 Cloudflare account, so its recipes and registers live there and nowhere else.
 It deploys the three gruitlog Workers from a published release
-([radjow-releases](https://github.com/radjow-org/radjow-releases)), creates
+([radjow-releases](https://github.com/gruitlog-org/radjow-releases)), creates
 their database and storage, generates every secret, and keeps the
 installation up to date. Cloudflare only.
 

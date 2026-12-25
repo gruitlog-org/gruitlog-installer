@@ -5,6 +5,7 @@
 import { env, SELF } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newSessionCookie } from '../src/auth';
+import { fetchIndex, indexUrls } from '../src/releases';
 import { installFakes, NEXT_MIGRATION, NEXT_VERSION, OTHER_ACCOUNT_TOKEN, PUBLIC_URL, SELF_UPDATE_VERSION, SUBDOMAIN, TOKEN, type Fakes } from './fakes';
 
 const ICON = '/icons/admin-180.png';
@@ -260,7 +261,7 @@ describe('fresh install', () => {
     expect(binding('radjow-backend', 'INSTANCE_ADMIN_EMAILS')).toMatchObject({ type: 'secret_text', text: 'bert@scouts.test, *@leiding.test' });
     // An own instance: its first org only.
     expect(binding('radjow-backend', 'ORG_CREATION')).toEqual({ type: 'plain_text', name: 'ORG_CREATION', text: 'single' });
-    expect(binding('radjow-bff', 'SOURCE_URL').text).toBe('https://github.com/radjow-org/radjow-releases/releases/tag/v0.1.1');
+    expect(binding('radjow-bff', 'SOURCE_URL').text).toBe('https://github.com/gruitlog-org/radjow-releases/releases/tag/v0.1.1');
     // Never: dev-only settings, or optional ones nobody gave.
     const all = [...fakes.cf.scripts.values()].flatMap((s) => s.metadata.bindings.map((b: any) => b.name));
     for (const absent of ['BACKEND_LOCAL_URL', 'FRONTENDS_LOCAL_URL', 'DEFAULT_IDP_SCOPES', 'DEMO_INSTALL_URL']) expect(all).not.toContain(absent);
@@ -636,7 +637,7 @@ describe('updates', () => {
     expect(run.failed, run.detail).toBeNull();
     expect((await call('GET', '/api/status')).body.installed.version).toBe(NEXT_VERSION);
     // The console footer shows the installed release.
-    expect(binding('radjow-bff', 'RADJOW_VERSION')).toEqual({ type: 'plain_text', name: 'RADJOW_VERSION', text: NEXT_VERSION });
+    expect(binding('radjow-bff', 'GRUITLOG_VERSION')?.text ?? binding('radjow-bff', 'RADJOW_VERSION').text).toBe(NEXT_VERSION);
     // The new migration ran exactly once, with its record; schema.sql never ran again
     // (it would have marked the migration applied without running it).
     expect(backendDb.queries.filter((q) => q.includes(NEXT_MIGRATION.sql))).toHaveLength(1);
@@ -647,6 +648,51 @@ describe('updates', () => {
     // Running the schema step again applies nothing.
     const again = await call('POST', `/api/steps/${encodeURIComponent('schema:radjow-backend')}`, {});
     expect(again.body.detail).toBe('al bijgewerkt');
+  });
+});
+
+describe('gruitlog, called Radjow before: a release names its parts either way', () => {
+  const names = () => [[...fakes.cf.scripts.keys()].sort(), [...fakes.cf.d1.values()].map((d) => d.name), [...fakes.cf.kv.values()].sort()];
+  // The plan with the release's own names, as an installer before 0.9.0 leaves it.
+  async function asPlannedBefore() {
+    const state = (await env.INSTALLER_STATE.get('state', 'json')) as any;
+    const renamed = (s: string) => s.replace(/^radjow-/, 'gruitlog-');
+    for (const x of [...state.release.blueprint.workers, ...state.release.blueprint.databases]) x.name = renamed(x.name);
+    state.release.blueprint.kv = state.release.blueprint.kv.map(renamed);
+    await env.INSTALLER_STATE.put('state', JSON.stringify(state));
+  }
+
+  it.each([false, true])('an update to the new names keeps the Workers, database, storage and secrets (planned by an older installer: %s)', async (older) => {
+    await configure();
+    expect((await runAll()).failed).toBeNull();
+    const before = names();
+    const key = binding('radjow-bff', 'BFF_INTERNAL_KEY').text;
+    const kv = binding('radjow-bff', 'SESSIONS');
+    await fakes.releases.renameParts(NEXT_VERSION);
+    fakes.releases.offerUpdate = true;
+    expect((await call('POST', '/api/release', { version: NEXT_VERSION })).status).toBe(200);
+    if (older) await asPlannedBefore();
+    const run = await runAll();
+    expect(run.failed, run.detail).toBeNull();
+    expect(names()).toEqual(before);
+    expect((await call('GET', '/api/status')).body.installed.version).toBe(NEXT_VERSION);
+    expect(binding('radjow-bff', 'BFF_INTERNAL_KEY').text).toBe(key);
+    expect(binding('radjow-bff', 'SESSIONS')).toEqual(kv);
+    expect(binding('radjow-bff', 'BACKEND').service).toBe('radjow-backend');
+    expect(binding('radjow-backend', 'ORG_CREATION').text).toBe('single');
+    expect(binding('radjow-bff', 'GIT_COMMIT_SHA').text).toMatch(/^[0-9a-f]{40}$/);
+    const db = [...fakes.cf.d1.values()][0];
+    expect(db.queries.filter((q) => q.includes(NEXT_MIGRATION.sql))).toHaveLength(1);
+  });
+
+  it('finds the releases whether or not their repository has its new name yet - only at gruitlog-org', async () => {
+    const url = (repo: string) => `https://raw.githubusercontent.com/gruitlog-org/${repo}/main/releases.json`;
+    const index = { format: 'gruitlog-releases-index', latest: null, releases: [] };
+    for (const [asked, there] of [['radjow-releases', 'gruitlog-releases'], ['gruitlog-releases', 'radjow-releases'], ['radjow-releases', 'radjow-releases']]) {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => (String(input) === url(there) ? Response.json(index) : new Response('404: Not Found', { status: 404 })));
+      expect(await fetchIndex(url(asked))).toEqual(index);
+    }
+    expect(indexUrls('https://raw.githubusercontent.com/radjow-org/radjow-releases/main/releases.json')).toHaveLength(1);
   });
 });
 
