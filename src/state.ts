@@ -56,7 +56,7 @@ export interface InstallerState {
   salt: string;
   // Several installations can live on one Cloudflare account: this one's name is the start of every Worker, database and KV
   // namespace it makes — `<name>-bff`. Set once, by the
-  // bootstrapper's handover, before anything exists. Unset = "radjow", the
+  // bootstrapper's handover, before anything exists. Unset = "gruitlog", the
   // names every installation had before (nothing of theirs is renamed).
   instanceName?: string;
   cloudflare?: { accountId: string; accountName: string; subdomain: string; remember: boolean; token?: Sealed };
@@ -89,7 +89,7 @@ export interface InstallerState {
   // `secrets`). `publicAccessRemoved`: its own workers.dev address was
   // switched off (through gruitlog). `keptOpen`: switched back on under
   // Geavanceerd — stays on until it's closed there.
-  behindRadjow?: { script: string; publicAccessRemoved?: boolean; keptOpen?: boolean };
+  behindGruitlog?: { script: string; publicAccessRemoved?: boolean; keptOpen?: boolean };
   // What kind of installation this is, and which releases it follows — set
   // only by the bootstrapper's handover (for the platform's own
   // installations), kept here so every update and self-update keeps it.
@@ -160,8 +160,9 @@ export const INSTALLER_KEY_SECRET = 'INSTALLER_INTERNAL_KEY';
 
 export async function loadState(env: Env): Promise<InstallerState> {
   const stored = await env.INSTALLER_STATE.get<InstallerState>(KEY, 'json');
-  if (!stored) return { v: 1, salt: toBase64(randomBytes(16)), resources: { d1: {}, kv: {} }, steps: {} };
-  return withLogicalNames(stored);
+  // A new installation: called gruitlog, unless the bootstrapper gives it another name.
+  if (!stored) return { v: 1, salt: toBase64(randomBytes(16)), instanceName: DEFAULT_INSTANCE, resources: { d1: {}, kv: {} }, steps: {} };
+  return withPresentNames(stored);
 }
 
 // KV takes one write per second per key: steps that finish quickly one after
@@ -189,20 +190,24 @@ export function rootSecret(env: Env): string {
 export const sealValue = (env: Env, state: InstallerState, value: string) => seal(value, rootSecret(env), state.salt);
 export const unsealValue = (env: Env, state: InstallerState, value: Sealed) => unseal(value, rootSecret(env), state.salt);
 
-// Releases name their parts `radjow-…` (the logical names, also the keys
+// Releases name their parts `gruitlog-…` (the logical names, also the keys
 // of this state's steps and resources); on the account they carry the
 // instance's name. With the default name that's the same name.
-export const DEFAULT_INSTANCE = 'radjow';
+export const DEFAULT_INSTANCE = 'gruitlog';
 
-// gruitlog was called Radjow until 0.4.0. A release may name its parts
-// `radjow-…` or `gruitlog-…`: the same parts. This state keeps them under
-// the first, whichever the release says, so an installation made before the
-// new name keeps its database, storage and finished steps.
-export const logicalName = (name: string) => name.replace(/^gruitlog-/, 'radjow-');
+// Until 0.9.0 gruitlog's parts were called `radjow-...`. A release from then
+// still says so: the same parts.
+export const logicalName = (name: string) => name.replace(/^radjow-/, 'gruitlog-');
 
-// A plan made by an installer that did not know both names yet (it only
-// updated itself): its names, as this one keeps them. File names stay the release's.
-export function withLogicalNames(state: InstallerState): InstallerState {
+// A state from before 0.9.2, under the names this installer uses. What exists
+// on Cloudflare keeps the name it was made with: `radjow`, or its own.
+export function withPresentNames(stored: InstallerState & { behindRadjow?: InstallerState['behindGruitlog'] }): InstallerState {
+  const { behindRadjow, ...state } = stored;
+  const keys = <T>(all: Record<string, T>) => Object.fromEntries(Object.entries(all).map(([key, value]) => [key.replace(/^(\w+:)?radjow-/, '$1gruitlog-'), value]));
+  state.instanceName ??= 'radjow';
+  if (behindRadjow) state.behindGruitlog ??= behindRadjow;
+  state.steps = keys(state.steps);
+  state.resources = { ...state.resources, d1: keys(state.resources.d1), kv: keys(state.resources.kv) };
   const blueprint = state.release?.blueprint;
   if (blueprint) {
     for (const w of blueprint.workers) w.name = logicalName(w.name);
@@ -214,12 +219,12 @@ export function withLogicalNames(state: InstallerState): InstallerState {
 export const INSTANCE_NAME = /^[a-z][a-z0-9-]{0,19}$/;
 export const instanceOf = (state: InstallerState) => state.instanceName ?? DEFAULT_INSTANCE;
 export function deployedName(state: InstallerState, logical: string): string {
-  return logicalName(logical).replace(/^radjow-/, `${instanceOf(state)}-`);
+  return logicalName(logical).replace(/^gruitlog-/, `${instanceOf(state)}-`);
 }
 
 // The bff on the account's workers.dev subdomain — always there, also as a fallback.
 export function workersDevUrl(state: InstallerState): string | null {
-  return state.cloudflare?.subdomain ? `https://${deployedName(state, 'radjow-bff')}.${state.cloudflare.subdomain}.workers.dev` : null;
+  return state.cloudflare?.subdomain ? `https://${deployedName(state, 'gruitlog-bff')}.${state.cloudflare.subdomain}.workers.dev` : null;
 }
 
 // The installation's address: its own domain if it has one, else workers.dev.
@@ -230,7 +235,7 @@ export function publicUrl(state: InstallerState): string | null {
 
 // Whether the installer's own address should be off: linked to gruitlog,
 // not kept open on purpose.
-export const directShouldClose = (state: InstallerState) => !!state.behindRadjow && !state.behindRadjow.keptOpen;
+export const directShouldClose = (state: InstallerState) => !!state.behindGruitlog && !state.behindGruitlog.keptOpen;
 
 // Once anything exists on the account, the account and address are locked:
 // changing them would orphan what's there.

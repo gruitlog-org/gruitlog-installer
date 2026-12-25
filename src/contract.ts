@@ -182,7 +182,7 @@ export function migrationsPayload(migrations: WorkerDescriptor['durable_object_m
 // Only the bootstrapper can make it one for several breweries, or the demo
 // (ctx.orgCreation, from the handover, never a choice in the installer).
 export function ownInstanceVars(name: string, orgCreation: OrgCreation = 'single', demoInstallUrl?: string): Record<string, string> {
-  if (name !== 'radjow-backend') return {};
+  if (name !== 'gruitlog-backend') return {};
   return { ORG_CREATION: orgCreation, ...(orgCreation === 'internal' && demoInstallUrl ? { DEMO_INSTALL_URL: demoInstallUrl } : {}) };
 }
 

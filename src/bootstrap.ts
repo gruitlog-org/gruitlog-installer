@@ -14,7 +14,7 @@
 //                         // only from the bootstrapper for the platform's own
 //                         // installations; absent: this installer's own stays
 //     instanceName?: string,  // the start of every name on the account
-//                         // (`<name>-bff` …, state.ts); absent: "radjow".
+//                         // (`<name>-bff` …, state.ts); absent: "gruitlog".
 //                         // Taken only before anything exists; another name
 //                         // for an installation already under way is refused.
 //   }
@@ -141,7 +141,7 @@ export async function handoff(env: Env, state: InstallerState, code: string, ins
   if (!isAdmin(state, owner.email)) {
     state.admins = [state.admins, owner.email].filter(Boolean).join(', ');
     // Installed already: the backend gets the new list with "Verder installeren".
-    if (state.installed) for (const step of ['worker:radjow-backend', 'verify']) delete state.steps[step];
+    if (state.installed) for (const step of ['worker:gruitlog-backend', 'verify']) delete state.steps[step];
   }
   // The kind of installation and its channel, when the bootstrapper says
   // (the platform's own installations). Another kind on an installed one:
@@ -149,7 +149,7 @@ export async function handoff(env: Env, state: InstallerState, code: string, ins
   if (config.instance) {
     const changed = state.instance?.kind !== config.instance.kind || state.instance?.startUrl !== config.instance.startUrl;
     if (state.installed && changed && (state.instance || config.instance.kind !== 'single')) {
-      for (const step of ['worker:radjow-backend', 'verify']) delete state.steps[step];
+      for (const step of ['worker:gruitlog-backend', 'verify']) delete state.steps[step];
     }
     state.instance = { kind: config.instance.kind, channel: config.instance.channel, ...(config.instance.startUrl ? { startUrl: config.instance.startUrl } : {}) };
   }

@@ -9,7 +9,7 @@ import type { Env } from './env';
 import { hmac, randomBytes, safeEqual, sha256Hex, toHex } from './crypto';
 import { rootSecret, type InstallerState } from './state';
 
-const COOKIE = 'radjow_installer';
+const COOKIE = 'gruitlog_installer';
 const SESSION_TTL_S = 2 * 60 * 60;
 const MAX_FAILURES = 10;
 const LOCKOUT_S = 15 * 60;

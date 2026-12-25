@@ -40,7 +40,7 @@ const textsOf = (state: InstallerState): Messages => MESSAGES[state.autoUpdate?.
 const tokenRemembered = (state: InstallerState) => !!(state.cloudflare?.remember && state.cloudflare.token);
 const hasRunner = (env: Env) => !!env.AUTO_UPDATE_RUNNER;
 // The installer's own Worker (what its own update uploads over).
-const ownScript = (state: InstallerState) => state.installerScript ?? state.behindRadjow?.script ?? deployedName(state, 'radjow-installer');
+const ownScript = (state: InstallerState) => state.installerScript ?? state.behindGruitlog?.script ?? deployedName(state, 'gruitlog-installer');
 
 // Why an installation isn't updated by itself, if it isn't. For the console
 // (bff → /installer/api/auto-update) and the page.
@@ -133,7 +133,7 @@ export async function quietCheck(env: Env, state: InstallerState, now: Date): Pr
   }
   let res: Response;
   try {
-    res = await backend.fetch('https://radjow-backend/internal/activity', { headers: { 'X-Installer-Key': key } });
+    res = await backend.fetch('https://gruitlog-backend/internal/activity', { headers: { 'X-Installer-Key': key } });
   } catch (err) {
     console.warn('gruitlog-installer: activity check failed', (err as Error).message);
     return { ok: false, reason: 'unknown' };

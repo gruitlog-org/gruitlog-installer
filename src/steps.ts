@@ -25,20 +25,22 @@ export const needsClientUris = (state: InstallerState) => !!state.bootstrap?.log
 // The titles in the request's language: they're worded for every status, never stored.
 export function planSteps(blueprint: Blueprint, state: InstallerState | undefined, t: Messages): StepDef[] {
   const s = t.steps;
+  // As they are called on this account (the ids keep the installer's own names).
+  const named = (name: string) => (state ? deployedName(state, name) : name);
   const steps: StepDef[] = [];
   // An update with a newer installer: that one first, over this one — the
   // installer that knows the new release is the one applying it.
   if (blueprint.installer) steps.push({ id: 'installer:self', title: s.selfUpdate });
   steps.push({ id: 'secrets', title: s.secrets });
-  for (const db of blueprint.databases) steps.push({ id: `d1:${db.name}`, title: s.d1(db.name) });
+  for (const db of blueprint.databases) steps.push({ id: `d1:${db.name}`, title: s.d1(named(db.name)) });
   for (const ns of blueprint.kv) steps.push({ id: `kv:${ns}`, title: s.kv(ns.split(':').pop()!) });
-  for (const db of blueprint.databases) steps.push({ id: `schema:${db.name}`, title: s.schema(db.name) });
+  for (const db of blueprint.databases) steps.push({ id: `schema:${db.name}`, title: s.schema(named(db.name)) });
   for (const w of blueprint.workers) {
     if (w.assets) {
       steps.push({ id: 'assets:session', title: s.assetsSession });
       blueprint.assetChunks.forEach((chunk, i) => steps.push({ id: `assets:${chunk}`, title: s.assetsUpload(i + 1, blueprint.assetChunks.length) }));
     }
-    steps.push({ id: `worker:${w.name}`, title: s.worker(w.name) });
+    steps.push({ id: `worker:${w.name}`, title: s.worker(named(w.name)) });
     if (w.public_entry && state && needsClientUris(state)) steps.push({ id: 'login:uris', title: s.loginUris(state.customDomain!) });
   }
   steps.push({ id: 'verify', title: s.verify });
@@ -105,7 +107,7 @@ export interface StepContext {
   // is linked to. Without it the bff is deployed as it was.
   installerScript?: string;
   // The step was asked for through gruitlog (so the own address may go off).
-  viaRadjow?: boolean;
+  viaGruitlog?: boolean;
 }
 
 export type StepOutcome = { status: 'done' | 'retry'; detail?: string };
@@ -197,9 +199,8 @@ export async function installContext(
       // AGPL §13: where users find the source of exactly what runs here.
       SOURCE_URL: `https://github.com/gruitlog-org/gruitlog-releases/releases/tag/v${release.version}`,
       GIT_COMMIT_SHA: Object.entries(release.manifest.components).find(([part]) => logicalName(part) === name)?.[1].commit ?? '',
-      // Shown in the console footer (the second name: a bff from before 0.9.0).
+      // Shown in the console footer.
       GRUITLOG_VERSION: release.version,
-      RADJOW_VERSION: release.version,
       ...(state.login?.scopes ? { DEFAULT_IDP_SCOPES: state.login.scopes } : {}),
       ...(state.mail ? { MAIL_CONFIG: await unsealValue(ctx.env, state, state.mail) } : {}),
       ...(linkInstaller ? { [INSTALLER_KEY_SECRET]: secrets[INSTALLER_KEY_SECRET] } : {}),
@@ -239,7 +240,7 @@ export async function runStep(id: string, ctx: StepContext): Promise<StepOutcome
     // Automatic updates (auto-update.ts): the installer reaches the backend
     // (the quiet check) through a service binding it gives itself here - to
     // the Worker as this installation named it.
-    for (const [binding, logical] of [['BACKEND', 'radjow-backend']] as const) {
+    for (const [binding, logical] of [['BACKEND', 'gruitlog-backend']] as const) {
       if (await cf.scriptExists(accountId, deployedName(state, logical))) (metadata.bindings as unknown[]).push({ type: 'service', name: binding, service: deployedName(state, logical) });
     }
     try {
@@ -251,9 +252,9 @@ export async function runStep(id: string, ctx: StepContext): Promise<StepOutcome
     await ensureSchedule(cf, accountId, target.script, state);
     state.selfUpdate = { from: ctx.env.INSTALLER_RELEASE ?? null, to: release.version, at: new Date().toISOString(), previousDeploymentId: previous?.id ?? null, previousVersionId: previous?.versionId ?? null };
     // Behind gruitlog: the upload may have switched the own address back on.
-    if (ctx.viaRadjow && directShouldClose(state)) {
+    if (ctx.viaGruitlog && directShouldClose(state)) {
       await cf.setWorkersDev(accountId, target.script, false);
-      state.behindRadjow!.publicAccessRemoved = true;
+      state.behindGruitlog!.publicAccessRemoved = true;
     }
     return { status: 'done', detail: s.selfUpdated(release.version) };
   }
@@ -367,13 +368,13 @@ export async function runStep(id: string, ctx: StepContext): Promise<StepOutcome
     const secrets = await secretsOf(ctx);
     // The installer moves behind gruitlog by itself: the first bff that can
     // forward /installer/* is linked to this installer, with a new shared key.
-    if (worker.public_entry && !state.behindRadjow && bffSupportsInstaller(descriptor) && ctx.installerScript && (await cf.scriptExists(accountId, ctx.installerScript))) {
+    if (worker.public_entry && !state.behindGruitlog && bffSupportsInstaller(descriptor) && ctx.installerScript && (await cf.scriptExists(accountId, ctx.installerScript))) {
       secrets[INSTALLER_KEY_SECRET] ??= await generateSecret('hex32');
       state.secrets = await sealValue(ctx.env, state, JSON.stringify(secrets));
-      state.behindRadjow = { script: ctx.installerScript };
+      state.behindGruitlog = { script: ctx.installerScript };
     }
     // Behind gruitlog: the bff forwards /installer/* to this installer.
-    const linkInstaller = worker.public_entry && !!state.behindRadjow && bffSupportsInstaller(descriptor);
+    const linkInstaller = worker.public_entry && !!state.behindGruitlog && bffSupportsInstaller(descriptor);
     // The backend's quiet check for automatic updates (/internal/activity):
     // the same shared key, made now if the installer isn't behind gruitlog yet.
     const quietCheckKey = !worker.public_entry && bffSupportsInstaller(descriptor);
@@ -392,7 +393,7 @@ export async function runStep(id: string, ctx: StepContext): Promise<StepOutcome
     });
     if (worker.assets && !context.assetsJwt) throw new Error(s.assetsIncomplete);
     const metadata = uploadMetadata(descriptor, context);
-    if (linkInstaller) (metadata.bindings as unknown[]).push({ type: 'service', name: 'INSTALLER', service: state.behindRadjow!.script });
+    if (linkInstaller) (metadata.bindings as unknown[]).push({ type: 'service', name: 'INSTALLER', service: state.behindGruitlog!.script });
     try {
       await cf.uploadScript(accountId, script, metadata, descriptor.modules ?? []);
     } catch (err) {

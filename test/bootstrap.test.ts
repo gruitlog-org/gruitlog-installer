@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import worker from '../src/index';
 import { DEV_VERSION, INSTALLER_LOGO, INSTANCE_CLIENT, installFakes, PUBLIC_URL, SELF_UPDATE_VERSION, SUBDOMAIN, TOKEN, type Fakes } from './fakes';
 
-const ORIGIN = `https://radjow-installer.${SUBDOMAIN}.workers.dev`;
+const ORIGIN = `https://gruitlog-installer.${SUBDOMAIN}.workers.dev`;
 // Where the installer under test runs (another instance: `<name>-installer`).
 let origin = ORIGIN;
 const STATE_KEY = 'test-state-key-0123456789abcdef0123456789abcdef';
@@ -21,7 +21,7 @@ async function sha256Hex(text: string) {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-// What the bootstrapper puts in the secret (radjow-bootstrapper src/install.ts).
+// What the bootstrapper puts in the secret (gruitlog-bootstrapper src/install.ts).
 async function bootstrapConfig(overrides: Record<string, unknown> = {}, code = CODE) {
   return JSON.stringify({
     version: 1,
@@ -54,8 +54,8 @@ beforeEach(async () => {
   bodies.length = 0;
   await useConfig(await bootstrapConfig());
   // The installer as the bootstrapper uploaded it: its KV and its two secrets.
-  fakes.cf.kv.set(KV_ID, 'radjow-installer-INSTALLER_STATE');
-  fakes.cf.scripts.set('radjow-installer', {
+  fakes.cf.kv.set(KV_ID, 'gruitlog-installer-INSTALLER_STATE');
+  fakes.cf.scripts.set('gruitlog-installer', {
     metadata: {
       compatibility_date: '2026-09-11',
       bindings: [
@@ -83,7 +83,7 @@ async function call(method: string, path: string, body?: unknown, opts: { cookie
     workerEnv as never
   );
   const setCookie = res.headers.getSetCookie?.() ?? [];
-  const session = setCookie.find((c) => c.startsWith('radjow_installer='));
+  const session = setCookie.find((c) => c.startsWith('gruitlog_installer='));
   if (session && opts.cookie === undefined) cookie = session.split(';')[0];
   const text = res.headers.get('Content-Type')?.includes('json') ? await res.text() : '';
   bodies.push(text);
@@ -93,7 +93,7 @@ async function call(method: string, path: string, body?: unknown, opts: { cookie
 // Like the page at /handoff: posts the code; a success signs this "browser" in.
 async function handoff(code = CODE) {
   const r = await call('POST', '/api/handoff', { code }, { cookie: null });
-  const session = r.setCookie.find((c) => c.startsWith('radjow_installer='));
+  const session = r.setCookie.find((c) => c.startsWith('gruitlog_installer='));
   if (session) cookie = session.split(';')[0];
   return r;
 }
@@ -106,7 +106,7 @@ async function runAll() {
       if (r.body.status === 'failed') return { failed: step.id, detail: r.body.detail };
       if (r.body.status !== 'done') continue;
       // From now on the requests reach the installer it just uploaded.
-      if (step.id === 'installer:self') workerEnv = { ...workerEnv, INSTALLER_RELEASE: binding('radjow-installer', 'INSTALLER_RELEASE').text };
+      if (step.id === 'installer:self') workerEnv = { ...workerEnv, INSTALLER_RELEASE: binding('gruitlog-installer', 'INSTALLER_RELEASE').text };
       break;
     }
   }
@@ -125,7 +125,7 @@ describe('the handoff', () => {
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     expect(r.body.recoveryCode).toMatch(/^([A-Z2-9]{4}-){4}[A-Z2-9]{4}$/);
     expect(r.body).toMatchObject({ email: OWNER.email, firstImport: true });
-    expect(cookie).toMatch(/^radjow_installer=/);
+    expect(cookie).toMatch(/^gruitlog_installer=/);
 
     const status = (await call('GET', '/api/status')).body;
     expect(status.bootstrapped).toEqual({ owner: OWNER.email, issuer: 'https://login.test' });
@@ -142,7 +142,7 @@ describe('the handoff', () => {
     for (const key of (await env.INSTALLER_STATE.list()).keys) stored.push((await env.INSTALLER_STATE.get(key.name)) ?? '');
     for (const secret of [TOKEN, INSTANCE_CLIENT.secret, CODE, r.body.recoveryCode]) expect(stored.join('\n')).not.toContain(secret);
     // BOOTSTRAP_CONFIG is replaced by a stub without anything in it.
-    expect(fakes.cf.secretPuts).toEqual([{ script: 'radjow-installer', name: 'BOOTSTRAP_CONFIG', text: JSON.stringify({ version: 1, imported: true }) }]);
+    expect(fakes.cf.secretPuts).toEqual([{ script: 'gruitlog-installer', name: 'BOOTSTRAP_CONFIG', text: JSON.stringify({ version: 1, imported: true }) }]);
     // Nothing the API answered contains the token or the client secret.
     for (const secret of [TOKEN, INSTANCE_CLIENT.secret]) expect(bodies.join('\n')).not.toContain(secret);
   });
@@ -231,7 +231,7 @@ describe('signing in', () => {
     const start = await call('GET', '/auth/login', undefined, { cookie: null });
     expect(start.status).toBe(302);
     const authorize = start.headers.get('Location')!;
-    const pending = start.setCookie.find((c) => c.startsWith('radjow_installer_oidc='))!.split(';')[0];
+    const pending = start.setCookie.find((c) => c.startsWith('gruitlog_installer_oidc='))!.split(';')[0];
     const code = fakes.issuer.approve(authorize, claims);
     const state = new URL(authorize).searchParams.get('state');
     return call('GET', `/auth/callback?code=${code}&state=${state}`, undefined, { cookie: opts.cookie ?? pending });
@@ -248,7 +248,7 @@ describe('signing in', () => {
     const done = await signIn({ sub: OWNER.sub, email: 'Jan@Example.test', email_verified: true });
     expect(done.status).toBe(302);
     expect(done.headers.get('Location')).toBe('/');
-    const session = done.setCookie.find((c) => c.startsWith('radjow_installer='))!.split(';')[0];
+    const session = done.setCookie.find((c) => c.startsWith('gruitlog_installer='))!.split(';')[0];
     const status = await call('GET', '/api/status', undefined, { cookie: session });
     expect(status.status).toBe(200);
     expect(status.body.access).toEqual({ via: 'session', email: OWNER.email });
@@ -259,10 +259,10 @@ describe('signing in', () => {
     await handoff();
     const stranger = await signIn({ sub: 'x', email: 'stranger@elders.test', email_verified: true });
     expect(stranger.headers.get('Location')).toBe('/?fout=geen-beheerder&email=stranger%40elders.test');
-    expect(stranger.setCookie.some((c) => c.startsWith('radjow_installer='))).toBe(false);
+    expect(stranger.setCookie.some((c) => c.startsWith('gruitlog_installer='))).toBe(false);
     const unverified = await signIn({ sub: OWNER.sub, email: OWNER.email, email_verified: false });
     expect(unverified.headers.get('Location')).toBe('/?fout=niet-bevestigd');
-    const otherBrowser = await signIn({ sub: OWNER.sub, email: OWNER.email, email_verified: true }, { cookie: 'radjow_installer_oidc=someone-elses' });
+    const otherBrowser = await signIn({ sub: OWNER.sub, email: OWNER.email, email_verified: true }, { cookie: 'gruitlog_installer_oidc=someone-elses' });
     expect(otherBrowser.headers.get('Location')).toBe('/?fout=aanmelden-verlopen');
   });
 });
@@ -281,13 +281,13 @@ describe('the one-screen install', () => {
     const status = (await call('GET', '/api/status')).body;
     expect(status.installed.version).toBe('0.1.1');
     expect(status.steps.every((s: any) => s.status === 'done')).toBe(true);
-    const radjow = [...fakes.cf.scripts].filter(([n]) => n !== 'radjow-installer').sort((a, b) => a[1].order - b[1].order).map(([n]) => n);
-    expect(radjow).toEqual(['radjow-frontends', 'radjow-backend', 'radjow-bff']);
-    expect(binding('radjow-backend', 'DEFAULT_IDP_ISSUER_URL').text).toBe('https://login.test');
-    expect(binding('radjow-backend', 'DEFAULT_IDP_CLIENT_ID').text).toBe(INSTANCE_CLIENT.id);
-    expect(binding('radjow-backend', 'DEFAULT_IDP_CLIENT_SECRET').text).toBe(INSTANCE_CLIENT.secret);
-    expect(binding('radjow-backend', 'INSTANCE_ADMIN_EMAILS').text).toBe(OWNER.email);
-    expect(binding('radjow-bff', 'FRONTEND_URL').text).toBe(PUBLIC_URL);
+    const gruitlog = [...fakes.cf.scripts].filter(([n]) => n !== 'gruitlog-installer').sort((a, b) => a[1].order - b[1].order).map(([n]) => n);
+    expect(gruitlog).toEqual(['gruitlog-frontends', 'gruitlog-backend', 'gruitlog-bff']);
+    expect(binding('gruitlog-backend', 'DEFAULT_IDP_ISSUER_URL').text).toBe('https://login.test');
+    expect(binding('gruitlog-backend', 'DEFAULT_IDP_CLIENT_ID').text).toBe(INSTANCE_CLIENT.id);
+    expect(binding('gruitlog-backend', 'DEFAULT_IDP_CLIENT_SECRET').text).toBe(INSTANCE_CLIENT.secret);
+    expect(binding('gruitlog-backend', 'INSTANCE_ADMIN_EMAILS').text).toBe(OWNER.email);
+    expect(binding('gruitlog-bff', 'FRONTEND_URL').text).toBe(PUBLIC_URL);
     // A fresh install brings no self-update, and needs no client change on workers.dev.
     expect(status.steps.some((s: any) => s.id === 'installer:self' || s.id === 'login:uris')).toBe(false);
     expect(fakes.issuer.selfCalls).toHaveLength(0);
@@ -295,18 +295,18 @@ describe('the one-screen install', () => {
 
   it('a custom domain (Geavanceerd): attached to the bff, then added to the client with its own credentials - keeping the workers.dev addresses', async () => {
     await handoff();
-    await call('POST', '/api/address', { customDomain: 'radjow.scouts-elewijt.be' });
+    await call('POST', '/api/address', { customDomain: 'gruitlog.scouts-elewijt.be' });
     await call('POST', '/api/release', { version: '0.1.1' });
     const plan = (await call('GET', '/api/status')).body.steps.map((s: any) => s.id);
-    expect(plan.indexOf('login:uris')).toBe(plan.indexOf('worker:radjow-bff') + 1);
+    expect(plan.indexOf('login:uris')).toBe(plan.indexOf('worker:gruitlog-bff') + 1);
     const run = await runAll();
     expect(run.failed, run.detail ?? '').toBeNull();
-    expect(Object.fromEntries(fakes.cf.domains)).toEqual({ 'radjow.scouts-elewijt.be': 'radjow-bff' });
+    expect(Object.fromEntries(fakes.cf.domains)).toEqual({ 'gruitlog.scouts-elewijt.be': 'gruitlog-bff' });
     const basic = `Basic ${btoa(`${INSTANCE_CLIENT.id}:${INSTANCE_CLIENT.secret}`)}`;
     expect(fakes.issuer.selfCalls.map((c) => [c.method, c.auth])).toEqual([['GET', basic], ['PATCH', basic]]);
     expect(fakes.issuer.selfCalls[1].body).toEqual({
-      redirect_uris: [`${PUBLIC_URL}/callback`, `${ORIGIN}/auth/callback`, 'https://radjow.scouts-elewijt.be/callback'],
-      post_logout_redirect_uris: [PUBLIC_URL, 'https://radjow.scouts-elewijt.be'],
+      redirect_uris: [`${PUBLIC_URL}/callback`, `${ORIGIN}/auth/callback`, 'https://gruitlog.scouts-elewijt.be/callback'],
+      post_logout_redirect_uris: [PUBLIC_URL, 'https://gruitlog.scouts-elewijt.be'],
     });
     // Running it again adds nothing.
     expect((await call('POST', '/api/step', { id: 'login:uris' })).body).toMatchObject({ status: 'done', detail: 'stond er al' });
@@ -315,7 +315,7 @@ describe('the one-screen install', () => {
 
   it('a refused client change fails that step with the reason', async () => {
     await handoff();
-    await call('POST', '/api/address', { customDomain: 'radjow.scouts-elewijt.be' });
+    await call('POST', '/api/address', { customDomain: 'gruitlog.scouts-elewijt.be' });
     await call('POST', '/api/release', { version: '0.1.1' });
     const state = await env.INSTALLER_STATE.get<any>('state', 'json');
     // A client the provider doesn't know (deleted there, say).
@@ -336,20 +336,20 @@ describe('the one-screen install', () => {
     const run = await runAll();
     expect(run.failed, run.detail ?? '').toBeNull();
 
-    const installer = fakes.cf.scripts.get('radjow-installer')!;
+    const installer = fakes.cf.scripts.get('gruitlog-installer')!;
     expect(installer.order).toBe(uploadsBefore + 1); // before any gruitlog Worker
-    expect(binding('radjow-installer', 'INSTALLER_STATE')).toEqual({ type: 'kv_namespace', name: 'INSTALLER_STATE', namespace_id: KV_ID });
-    expect(binding('radjow-installer', 'INSTALLER_RELEASE')).toEqual({ type: 'plain_text', name: 'INSTALLER_RELEASE', text: SELF_UPDATE_VERSION });
-    expect(binding('radjow-installer', 'RELEASES_INDEX_URL').text).toBe('https://releases.test/releases.json');
-    expect(binding('radjow-installer', 'INSTALLER_STATE_KEY')).toEqual({ type: 'secret_text', name: 'INSTALLER_STATE_KEY', text: STATE_KEY });
-    expect(binding('radjow-installer', 'BOOTSTRAP_CONFIG').text).toBe(workerEnv.BOOTSTRAP_CONFIG);
+    expect(binding('gruitlog-installer', 'INSTALLER_STATE')).toEqual({ type: 'kv_namespace', name: 'INSTALLER_STATE', namespace_id: KV_ID });
+    expect(binding('gruitlog-installer', 'INSTALLER_RELEASE')).toEqual({ type: 'plain_text', name: 'INSTALLER_RELEASE', text: SELF_UPDATE_VERSION });
+    expect(binding('gruitlog-installer', 'RELEASES_INDEX_URL').text).toBe('https://releases.test/releases.json');
+    expect(binding('gruitlog-installer', 'INSTALLER_STATE_KEY')).toEqual({ type: 'secret_text', name: 'INSTALLER_STATE_KEY', text: STATE_KEY });
+    expect(binding('gruitlog-installer', 'BOOTSTRAP_CONFIG').text).toBe(workerEnv.BOOTSTRAP_CONFIG);
     // The logo as a Data module, byte for byte.
-    expect(installer.modules['abc-radjow.png'].type).toBe('application/octet-stream');
-    expect(installer.modules['abc-radjow.png'].bytes).toEqual(INSTALLER_LOGO);
+    expect(installer.modules['abc-gruitlog.png'].type).toBe('application/octet-stream');
+    expect(installer.modules['abc-gruitlog.png'].bytes).toEqual(INSTALLER_LOGO);
     expect(installer.modules['index.js'].type).toBe('application/javascript+module');
     const status = (await call('GET', '/api/status')).body;
     expect(status.installed.version).toBe(SELF_UPDATE_VERSION);
-    expect(status.installer.selfUpdate).toMatchObject({ from: null, to: SELF_UPDATE_VERSION, previousDeploymentId: 'dep-radjow-installer-0', previousVersionId: 'ver-radjow-installer-0' });
+    expect(status.installer.selfUpdate).toMatchObject({ from: null, to: SELF_UPDATE_VERSION, previousDeploymentId: 'dep-gruitlog-installer-0', previousVersionId: 'ver-gruitlog-installer-0' });
   });
 
   it('stops when the self-update fails: nothing of gruitlog changes, the old installer keeps running', async () => {
@@ -357,10 +357,10 @@ describe('the one-screen install', () => {
     fakes.releases.offerSelfUpdate = true;
     await call('POST', '/api/release', { version: SELF_UPDATE_VERSION });
     // Nothing else may run before it.
-    const early = await call('POST', '/api/step', { id: 'worker:radjow-backend' });
+    const early = await call('POST', '/api/step', { id: 'worker:gruitlog-backend' });
     expect(early.status).toBe(409);
     const orders = Object.fromEntries([...fakes.cf.scripts].map(([n, s]) => [n, s.order]));
-    fakes.cf.failOnce(/^PUT \/accounts\/acc-1\/workers\/scripts\/radjow-installer$/, 'Script too large');
+    fakes.cf.failOnce(/^PUT \/accounts\/acc-1\/workers\/scripts\/gruitlog-installer$/, 'Script too large');
     const run = await runAll();
     expect(run.failed).toBe('installer:self');
     expect(run.detail).toMatch(/Script too large.*niets gewijzigd/);
@@ -390,7 +390,7 @@ describe('the one-screen install', () => {
     const chosen = await call('POST', '/api/release', { version: SELF_UPDATE_VERSION });
     expect(chosen.body.steps.some((s: any) => s.id === 'installer:self')).toBe(false);
     expect((await runAll()).failed).toBeNull();
-    expect(fakes.cf.scripts.get('radjow-installer')!.order).toBe(0);
+    expect(fakes.cf.scripts.get('gruitlog-installer')!.order).toBe(0);
   });
 });
 
@@ -411,11 +411,11 @@ describe('the kind of installation and its channel (only from the bootstrapper)'
     expect(releases.slice(0, 2)).toEqual([DEV_VERSION, '0.1.5-dev.1']);
     expect((await call('POST', '/api/release', { version: DEV_VERSION })).status).toBe(200);
     expect((await runAll()).failed).toBeNull();
-    expect(binding('radjow-backend', 'ORG_CREATION')).toEqual({ type: 'plain_text', name: 'ORG_CREATION', text: 'admins' });
+    expect(binding('gruitlog-backend', 'ORG_CREATION')).toEqual({ type: 'plain_text', name: 'ORG_CREATION', text: 'admins' });
     expect((await call('GET', '/api/status')).body.installed.version).toBe(DEV_VERSION);
     // Every later update keeps it (it lives in the installer's state, not on the Worker).
-    expect((await call('POST', '/api/step', { id: 'worker:radjow-backend' })).body.status).toBe('done');
-    expect(binding('radjow-backend', 'ORG_CREATION').text).toBe('admins');
+    expect((await call('POST', '/api/step', { id: 'worker:gruitlog-backend' })).body.status).toBe('done');
+    expect(binding('gruitlog-backend', 'ORG_CREATION').text).toBe('admins');
   });
 
   it('a later handover can change the kind: the backend is redeployed with it; without one, the kind stays', async () => {
@@ -423,15 +423,15 @@ describe('the kind of installation and its channel (only from the bootstrapper)'
     const releases = (await call('GET', '/api/releases')).body;
     await call('POST', '/api/release', { version: releases.releases[0].version });
     expect((await runAll()).failed).toBeNull();
-    expect(binding('radjow-backend', 'ORG_CREATION').text).toBe('single');
+    expect(binding('gruitlog-backend', 'ORG_CREATION').text).toBe('single');
 
     const second = 'handoff-code-second-0123456789abcdefghijkl';
     await useConfig(await bootstrapConfig({ login: null, instance: { kind: 'internal', channel: 'stable' } }, second));
     expect((await handoff(second)).status).toBe(200);
     const pending = (await call('GET', '/api/status')).body.steps.filter((s: any) => s.status !== 'done').map((s: any) => s.id);
-    expect(pending).toEqual(['worker:radjow-backend', 'verify']);
+    expect(pending).toEqual(['worker:gruitlog-backend', 'verify']);
     expect((await runAll()).failed).toBeNull();
-    expect(binding('radjow-backend', 'ORG_CREATION').text).toBe('internal');
+    expect(binding('gruitlog-backend', 'ORG_CREATION').text).toBe('internal');
 
     // A handover without it (anyone else running the bootstrapper again) leaves it as it is.
     const third = 'handoff-code-third-0123456789abcdefghijklmn';
@@ -446,8 +446,8 @@ describe('the kind of installation and its channel (only from the bootstrapper)'
     const releases = (await call('GET', '/api/releases')).body;
     await call('POST', '/api/release', { version: releases.releases[0].version });
     expect((await runAll()).failed).toBeNull();
-    expect(binding('radjow-backend', 'ORG_CREATION').text).toBe('internal');
-    expect(binding('radjow-backend', 'DEMO_INSTALL_URL')).toEqual({ type: 'plain_text', name: 'DEMO_INSTALL_URL', text: 'https://start.example.test' });
+    expect(binding('gruitlog-backend', 'ORG_CREATION').text).toBe('internal');
+    expect(binding('gruitlog-backend', 'DEMO_INSTALL_URL')).toEqual({ type: 'plain_text', name: 'DEMO_INSTALL_URL', text: 'https://start.example.test' });
   });
 
   it('several organizations get no demo link', async () => {
@@ -456,7 +456,7 @@ describe('the kind of installation and its channel (only from the bootstrapper)'
     const releases = (await call('GET', '/api/releases')).body;
     await call('POST', '/api/release', { version: releases.releases[0].version });
     expect((await runAll()).failed).toBeNull();
-    expect(binding('radjow-backend', 'DEMO_INSTALL_URL')).toBeUndefined();
+    expect(binding('gruitlog-backend', 'DEMO_INSTALL_URL')).toBeUndefined();
   });
 
   it('an unknown kind or channel in the handover is refused as a whole', async () => {
@@ -475,10 +475,10 @@ describe('several installations on one Cloudflare account', () => {
   async function secondInstallation() {
     origin = `https://${NAME}-installer.${SUBDOMAIN}.workers.dev`;
     fakes.cf.kv.set('kv-installer-2', `${NAME}-installer-INSTALLER_STATE`);
-    fakes.cf.scripts.set(`${NAME}-installer`, { ...fakes.cf.scripts.get('radjow-installer')!, order: 0 });
+    fakes.cf.scripts.set(`${NAME}-installer`, { ...fakes.cf.scripts.get('gruitlog-installer')!, order: 0 });
     // What the first installation already has on the account.
-    fakes.cf.d1.set('db-existing', { name: 'radjow-backend', queries: [], params: [] });
-    fakes.cf.scripts.set('radjow-bff', { metadata: { bindings: [{ type: 'ratelimit', name: 'PUBLIC_RATE_LIMITER', namespace_id: '1005', simple: { limit: 20, period: 60 } }] }, modules: {}, order: 0 });
+    fakes.cf.d1.set('db-existing', { name: 'gruitlog-backend', queries: [], params: [] });
+    fakes.cf.scripts.set('gruitlog-bff', { metadata: { bindings: [{ type: 'ratelimit', name: 'PUBLIC_RATE_LIMITER', namespace_id: '1005', simple: { limit: 20, period: 60 } }] }, modules: {}, order: 0 });
     await useConfig(await bootstrapConfig({ instanceName: NAME }));
   }
 
@@ -501,7 +501,7 @@ describe('several installations on one Cloudflare account', () => {
     expect(ours).toEqual([`${NAME}-frontends`, `${NAME}-backend`, `${NAME}-bff`]);
     // Its own databases and KV — the first installation's are left alone.
     const dbNames = [...fakes.cf.d1.values()].map((d) => d.name).sort();
-    expect(dbNames).toEqual(['radjow-backend', `${NAME}-backend`]);
+    expect(dbNames).toEqual(['gruitlog-backend', `${NAME}-backend`]);
     expect(fakes.cf.d1.get('db-existing')!.queries).toEqual([]);
     expect([...fakes.cf.kv.values()]).toContain(`${NAME}-bff-SESSIONS`);
     // Its bff's service bindings point at its own Workers.

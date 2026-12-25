@@ -1,3 +1,7 @@
+// Part of the key every installation's state is sealed with. Never change it:
+// what is sealed could not be opened any more. (The name from before gruitlog.)
+const STATE_KEY_LABEL = 'radjow-installer:state';
+
 // Small crypto helpers. Everything the installer stores that could hurt
 // (the Cloudflare token, the login provider's client secret, the generated
 // gruitlog secrets) is AES-GCM-encrypted with a key derived from the
@@ -76,20 +80,20 @@ export interface Sealed {
 }
 
 export async function seal(plaintext: string, password: string, salt: string): Promise<Sealed> {
-  const key = await hkdfKey(password, salt, 'radjow-installer:state', 'encrypt');
+  const key = await hkdfKey(password, salt, STATE_KEY_LABEL, 'encrypt');
   const iv = randomBytes(12);
   const data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(plaintext)));
   return { iv: toBase64(iv), data: toBase64(data) };
 }
 
 export async function unseal(sealed: Sealed, password: string, salt: string): Promise<string> {
-  const key = await hkdfKey(password, salt, 'radjow-installer:state', 'encrypt');
+  const key = await hkdfKey(password, salt, STATE_KEY_LABEL, 'encrypt');
   const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromBase64(sealed.iv) }, key, fromBase64(sealed.data));
   return dec.decode(plain);
 }
 
 export async function hmac(password: string, message: string): Promise<string> {
-  const key = await hkdfKey(password, 'session', 'radjow-installer:session', 'sign');
+  const key = await hkdfKey(password, 'session', 'gruitlog-installer:session', 'sign');
   return toHex(new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(message))));
 }
 

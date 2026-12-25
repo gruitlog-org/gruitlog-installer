@@ -10,7 +10,7 @@ import fixture from './fixtures/release.json';
 export const TOKEN = 'cf-test-token-0123456789abcdefghij';
 export const OTHER_ACCOUNT_TOKEN = 'cf-other-account-token-0123456789ab';
 export const SUBDOMAIN = 'scouts';
-export const PUBLIC_URL = `https://radjow-bff.${SUBDOMAIN}.workers.dev`;
+export const PUBLIC_URL = `https://gruitlog-bff.${SUBDOMAIN}.workers.dev`;
 
 const enc = new TextEncoder();
 
@@ -357,20 +357,20 @@ export class FakeReleases {
     const r = new FakeReleases();
     // Three small assets in two chunks.
     r.assetFiles = {
-      '/admin.html': { hash: 'a'.repeat(32), size: 20, contentType: 'text/html', chunk: 'radjow-frontends-assets-01.json' },
-      '/assets/app.js': { hash: 'b'.repeat(32), size: 30, contentType: 'text/javascript', chunk: 'radjow-frontends-assets-01.json' },
-      '/brew.html': { hash: 'c'.repeat(32), size: 25, contentType: 'text/html', chunk: 'radjow-frontends-assets-02.json' },
+      '/admin.html': { hash: 'a'.repeat(32), size: 20, contentType: 'text/html', chunk: 'gruitlog-frontends-assets-01.json' },
+      '/assets/app.js': { hash: 'b'.repeat(32), size: 30, contentType: 'text/javascript', chunk: 'gruitlog-frontends-assets-01.json' },
+      '/brew.html': { hash: 'c'.repeat(32), size: 25, contentType: 'text/html', chunk: 'gruitlog-frontends-assets-02.json' },
       // The real build's icon — what the setup page loads to see the installation is live.
-      [fixture.icon]: { hash: 'd'.repeat(32), size: 30111, contentType: 'image/png', chunk: 'radjow-frontends-assets-02.json' },
+      [fixture.icon]: { hash: 'd'.repeat(32), size: 30111, contentType: 'image/png', chunk: 'gruitlog-frontends-assets-02.json' },
     };
     const workers = structuredClone(fixture.workers) as any;
     // An older release: its bff can't forward /installer/* yet, its backend has no quiet check.
     const older = structuredClone(fixture.workers) as any;
-    delete older['radjow-bff'].env.INSTALLER_INTERNAL_KEY;
-    delete older['radjow-backend'].env.INSTALLER_INTERNAL_KEY;
+    delete older['gruitlog-bff'].env.INSTALLER_INTERNAL_KEY;
+    delete older['gruitlog-backend'].env.INSTALLER_INTERNAL_KEY;
     r.versions.set('0.1.1', await r.publish('0.1.1', older, fixture.database));
     const database = structuredClone(fixture.database) as any;
-    const backend = database.databases.find((d: any) => d.name === 'radjow-backend');
+    const backend = database.databases.find((d: any) => d.name === 'gruitlog-backend');
     backend.migrations.push(NEXT_MIGRATION);
     backend.schema += `\nINSERT OR IGNORE INTO d1_migrations (name) VALUES ('${NEXT_MIGRATION.name}');\n`;
     r.versions.set(NEXT_VERSION, await r.publish(NEXT_VERSION, workers, database));
@@ -379,15 +379,15 @@ export class FakeReleases {
     return r;
   }
 
-  // The same release as after the new name: every part called `gruitlog-…`.
-  async renameParts(version: string): Promise<void> {
+  // The same release as before the new name: every part called `radjow-…`.
+  async oldNames(version: string): Promise<void> {
     const old = this.versions.get(version)!;
-    const renamed = (s: string) => s.replaceAll('radjow-', 'gruitlog-');
+    const renamed = (s: string) => s.replaceAll('gruitlog-', 'radjow-');
     const files = new Map([...old.files].map(([name, bytes]) => [renamed(name), enc.encode(renamed(new TextDecoder().decode(bytes)))]));
     const sums: Record<string, { size: number; sha256: string }> = {};
     for (const [name, bytes] of files) sums[name] = { size: bytes.length, sha256: await sha256(bytes) };
     const components = Object.fromEntries(Object.entries(old.manifest.components).map(([name, c]) => [renamed(name), c]));
-    this.versions.set(version, { files, manifest: { ...old.manifest, format: 'gruitlog-release', components, files: sums } });
+    this.versions.set(version, { files, manifest: { ...old.manifest, format: 'radjow-release', components, files: sums } });
   }
 
   private async publish(version: string, workers: Record<string, unknown>, database: unknown, installer?: unknown): Promise<Published> {
@@ -396,22 +396,22 @@ export class FakeReleases {
     for (const [name, descriptor] of Object.entries(workers)) put(`${name}.json`, descriptor);
     put('database.json', database);
     const b64 = (s: string) => btoa(s);
-    put('radjow-frontends-assets.json', { config: fixture.assets_config, files: this.assetFiles });
-    put('radjow-frontends-assets-01.json', { ['a'.repeat(32)]: b64('<html>admin</html>'), ['b'.repeat(32)]: b64('console.log(1)') });
-    put('radjow-frontends-assets-02.json', { ['c'.repeat(32)]: b64('<html>brew</html>'), ['d'.repeat(32)]: b64('PNG') });
+    put('gruitlog-frontends-assets.json', { config: fixture.assets_config, files: this.assetFiles });
+    put('gruitlog-frontends-assets-01.json', { ['a'.repeat(32)]: b64('<html>admin</html>'), ['b'.repeat(32)]: b64('console.log(1)') });
+    put('gruitlog-frontends-assets-02.json', { ['c'.repeat(32)]: b64('<html>brew</html>'), ['d'.repeat(32)]: b64('PNG') });
     put('LICENSE', 'AGPL-3.0-or-later');
-    if (installer) put('radjow-installer.json', installer);
+    if (installer) put('gruitlog-installer.json', installer);
     const sums: Record<string, { size: number; sha256: string }> = {};
     for (const [name, bytes] of [...files].sort()) sums[name] = { size: bytes.length, sha256: await sha256(bytes) };
-    const manifest: any = { format: 'radjow-release', format_version: 1, version, released_at: '2026-09-25T12:00:00.000Z', license: 'AGPL-3.0-or-later', components: fixture.components, files: sums };
-    if (installer) manifest.installer = { file: 'radjow-installer.json', commit: 'c0ffee0000000000000000000000000000000000', sha256: sums['radjow-installer.json'].sha256 };
+    const manifest: any = { format: 'gruitlog-release', format_version: 1, version, released_at: '2026-09-25T12:00:00.000Z', license: 'AGPL-3.0-or-later', components: fixture.components, files: sums };
+    if (installer) manifest.installer = { file: 'gruitlog-installer.json', commit: 'c0ffee0000000000000000000000000000000000', sha256: sums['gruitlog-installer.json'].sha256 };
     return { files, manifest };
   }
 
   index() {
     const entry = (version: string) => ({ version, tag: `v${version}`, prerelease: true, released_at: this.releasedAt[version] ?? '2026-09-25T12:00:00.000Z', format_version: 1, manifest_url: `${releaseBase(version)}/manifest.json`, notes_url: `https://releases.test/tag/v${version}`, ...(this.urgent.has(version) ? { urgent: true } : {}) });
     return {
-      format: 'radjow-releases-index',
+      format: 'gruitlog-releases-index',
       latest: null,
       releases: [
         ...(this.offerSelfUpdate ? [entry(SELF_UPDATE_VERSION)] : []),
@@ -427,7 +427,7 @@ export class FakeReleases {
     if (url.href === 'https://releases.test/releases.json') return Response.json(this.index());
     if (url.href === 'https://releases.test/releases-dev.json') {
       const entry = (version: string) => ({ version, tag: `v${version}`, prerelease: true, released_at: '2026-09-26T12:00:00.000Z', format_version: 1, manifest_url: `${releaseBase(version)}/manifest.json`, notes_url: '' });
-      return Response.json({ format: 'radjow-releases-index', latest: null, releases: [entry(DEV_VERSION), entry('0.1.5-dev.1')] });
+      return Response.json({ format: 'gruitlog-releases-index', latest: null, releases: [entry(DEV_VERSION), entry('0.1.5-dev.1')] });
     }
     for (const [version, published] of this.versions) {
       const base = releaseBase(version);
@@ -444,17 +444,17 @@ export class FakeReleases {
   }
 }
 
-// The installer as a release carries it (radjow-releases radjow-installer.json):
+// The installer as a release carries it (gruitlog-releases gruitlog-installer.json):
 // the shape build-release.mjs writes, with a stub for its code and a tiny
 // "logo" as a Data module.
 export const INSTALLER_LOGO = [0x89, 0x50, 0x4e, 0x47, 0x00, 0xff];
 export const INSTALLER_ARTIFACT = {
-  name: 'radjow-installer',
+  name: 'gruitlog-installer',
   compatibility_date: '2026-09-11',
   compatibility_flags: [],
   public_entry: false,
   observability: { enabled: true },
-  bindings: [{ type: 'kv_namespace', name: 'INSTALLER_STATE', namespace: 'radjow-installer:INSTALLER_STATE' }],
+  bindings: [{ type: 'kv_namespace', name: 'INSTALLER_STATE', namespace: 'gruitlog-installer:INSTALLER_STATE' }],
   durable_object_migrations: [],
   assets: null,
   env: {
@@ -465,8 +465,8 @@ export const INSTALLER_ARTIFACT = {
   },
   main_module: 'index.js',
   modules: [
-    { name: 'index.js', type: 'esm', content: '// radjow-installer (test stub)\nimport logo from "./abc-radjow.png";\nexport default { fetch() { return new Response(logo); } };\n' },
-    { name: 'abc-radjow.png', type: 'data', base64: btoa(String.fromCharCode(...INSTALLER_LOGO)) },
+    { name: 'index.js', type: 'esm', content: '// gruitlog-installer (test stub)\nimport logo from "./abc-gruitlog.png";\nexport default { fetch() { return new Response(logo); } };\n' },
+    { name: 'abc-gruitlog.png', type: 'data', base64: btoa(String.fromCharCode(...INSTALLER_LOGO)) },
   ],
 };
 
@@ -476,7 +476,7 @@ export const INSTANCE_CLIENT = { id: 'arc_instance', secret: 'instance-client-se
 
 // A login provider's clients, by host.
 export const PROVIDER_CLIENTS: Record<string, Record<string, { secret: string }>> = {
-  'login.test': { 'radjow-client': { secret: 'idp-client-secret-value-xyz' }, [INSTANCE_CLIENT.id]: { secret: INSTANCE_CLIENT.secret } },
+  'login.test': { 'gruitlog-client': { secret: 'idp-client-secret-value-xyz' }, [INSTANCE_CLIENT.id]: { secret: INSTANCE_CLIENT.secret } },
   'accounts.google.com': {
     'web-client.apps.googleusercontent.com': { secret: 'web-secret-value-456' },
   },
@@ -500,7 +500,7 @@ export class FakeIssuer {
   // Codes the test "approved" at /authorize, with who signed in.
   codes = new Map<string, { challenge: string; redirectUri: string; clientId: string; claims: Record<string, unknown> }>();
   tokenRequests: Record<string, string>[] = [];
-  client = { redirect_uris: [`${PUBLIC_URL}/callback`, `https://radjow-installer.${SUBDOMAIN}.workers.dev/auth/callback`], post_logout_redirect_uris: [PUBLIC_URL] };
+  client = { redirect_uris: [`${PUBLIC_URL}/callback`, `https://gruitlog-installer.${SUBDOMAIN}.workers.dev/auth/callback`], post_logout_redirect_uris: [PUBLIC_URL] };
   selfCalls: { method: string; auth: string | null; body: any }[] = [];
 
   constructor(readonly host = 'login.test') {}

@@ -12,7 +12,7 @@ import { randomBytes, safeEqual, toBase64 } from './crypto';
 import { isAdmin, loadState, unsealValue, type InstallerState } from './state';
 
 export const CALLBACK_PATH = '/auth/callback';
-const PENDING_COOKIE = 'radjow_installer_oidc';
+const PENDING_COOKIE = 'gruitlog_installer_oidc';
 const PENDING_TTL_S = 600;
 
 export const base64url = (bytes: Uint8Array) => toBase64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

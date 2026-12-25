@@ -76,9 +76,9 @@ exists — `<name>` is the installation's, below):
   `wildferret-backend`, …; the bff's service bindings
   point at its own). Lower case letters, digits and hyphens, at most 20,
   starting with a letter. Taken only before anything exists; another name
-  for an installation under way is refused (409). Absent: `radjow`, the
+  for an installation under way is refused (409). Absent: `gruitlog`, the
   names every installation had before — releases still name their parts
-  `radjow-…`, and the installer maps those to the instance's names.
+  `gruitlog-…`, and the installer maps those to the instance's names.
 
   `login` is `null` when the bootstrapper reuses the client this installer
   already has (it reads `state.bootstrap.login.clientId` from the KV). The
@@ -104,7 +104,7 @@ above; only addresses on the admin list, with `email_verified: true`.
 ## Behind gruitlog — by itself
 
 Once gruitlog is installed, the installer lives at
-`https://<radjow>/installer/`: the bff forwards it for anyone signed in to
+`https://<gruitlog>/installer/`: the bff forwards it for anyone signed in to
 gruitlog whose address is on the admin list (with a shared key,
 `INSTALLER_INTERNAL_KEY`). Nobody has to do anything for that:
 
@@ -210,7 +210,7 @@ Arcanum's installer can move an installation to another provider; that part
 
 Dutch, French and English: the page follows the browser's language, or the
 NL · FR · EN picker in its header (remembered in the browser as
-`radjow-installer-locale`, and carried as `?lang=`). The page holds only
+`gruitlog-installer-locale`, and carried as `?lang=`). The page holds only
 its own language's texts and sends that language as `Accept-Language` on
 every API call, so errors, step titles and step details come back in it
 (the bff forwards the header at `/installer/*`). The texts are in

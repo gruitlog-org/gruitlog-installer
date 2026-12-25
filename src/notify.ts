@@ -20,7 +20,7 @@ export async function morningNotify(env: Env, now = new Date()): Promise<number>
   if (!key) return 0;
   let sent = 0;
   for (let i = 0; i < REQUESTS; i++) {
-    const res = await env.BACKEND.fetch('https://radjow-backend/internal/notify', { method: 'POST', headers: { 'X-Installer-Key': key } });
+    const res = await env.BACKEND.fetch('https://gruitlog-backend/internal/notify', { method: 'POST', headers: { 'X-Installer-Key': key } });
     // An older backend has no notifications.
     if (res.status === 404) return 0;
     if (!res.ok) throw new Error(`backend answered ${res.status}`);

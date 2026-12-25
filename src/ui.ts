@@ -27,12 +27,12 @@ const render = (lang: Locale, p: Messages['page'], texts: string) => /* html */ 
 (function () {
   var apply = function () {
     var t = null;
-    try { t = localStorage.getItem('radjow-admin-theme'); } catch (e) {}
+    try { t = localStorage.getItem('gruitlog-theme'); } catch (e) {}
     if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
     else document.documentElement.removeAttribute('data-theme');
   };
   apply();
-  addEventListener('storage', function (e) { if (e.key === 'radjow-admin-theme') apply(); });
+  addEventListener('storage', function (e) { if (e.key === 'gruitlog-theme') apply(); });
 })();
 </script>
 <meta charset="utf-8">
@@ -53,7 +53,7 @@ const render = (lang: Locale, p: Messages['page'], texts: string) => /* html */ 
     color-scheme: light;
   }
   /* Dark: the console's choice (Instellingen → Weergave, data-theme set from
-     radjow-admin-theme below) - or, without one, the system's. */
+     gruitlog-theme below) - or, without one, the system's. */
   :root[data-theme="dark"] {
     --background: oklch(0.145 0 0); --foreground: oklch(0.985 0 0); --card: oklch(0.205 0 0); --primary: oklch(0.922 0 0); --primary-foreground: oklch(0.205 0 0);
     --secondary: oklch(0.269 0 0); --muted: oklch(0.269 0 0); --muted-foreground: oklch(0.708 0 0); --destructive: oklch(0.704 0.191 22.216);
@@ -151,7 +151,7 @@ const render = (lang: Locale, p: Messages['page'], texts: string) => /* html */ 
 <main>
   <header>
     <div class="topbar"><a class="back hidden" data-back href="#">← ${p.backToConsole}</a><nav class="langs" aria-label="${p.language}"><a href="?lang=nl" hreflang="nl" lang="nl" data-lang="nl" title="Nederlands"${current(lang, 'nl')}>NL</a><span aria-hidden="true">·</span><a href="?lang=fr" hreflang="fr" lang="fr" data-lang="fr" title="Français"${current(lang, 'fr')}>FR</a><span aria-hidden="true">·</span><a href="?lang=en" hreflang="en" lang="en" data-lang="en" title="English"${current(lang, 'en')}>EN</a></nav></div>
-    <div class="brand"><img src="assets/radjow.png" alt=""><span>gruitlog</span></div>
+    <div class="brand"><img src="assets/gruitlog.png" alt=""><span>gruitlog</span></div>
     <h1>${p.heading}</h1>
     <p class="soft" data-intro>${p.intro}</p>
   </header>
@@ -297,7 +297,7 @@ const render = (lang: Locale, p: Messages['page'], texts: string) => /* html */ 
 
     <section id="s-done" class="card hidden">
       <h2>${p.done}</h2>
-      <p><a class="button big" data-open>${p.openRadjow}</a></p>
+      <p><a class="button big" data-open>${p.openGruitlog}</a></p>
       <p>${p.runsAt}</p>
       <p data-live class="soft">${p.checkingLive}</p>
       <p>${p.doneNext}</p>
@@ -318,7 +318,7 @@ const render = (lang: Locale, p: Messages['page'], texts: string) => /* html */ 
   </div>
 </main>
 <footer>
-  <img src="assets/radjow.png" alt="">
+  <img src="assets/gruitlog.png" alt="">
   <a href="https://kaboutersoft.be" target="_blank" rel="noopener noreferrer">${p.servedBy}</a>
   <span aria-hidden="true">·</span>
   <a href="https://github.com/gruitlog-org/gruitlog-installer" target="_blank" rel="noopener noreferrer" title="${p.freeSoftware}">${p.sourceCode}</a>
@@ -334,7 +334,7 @@ const LANG = document.documentElement.lang;
 const fmt = (text, values) => text.replace(/[{]([a-zA-Z]+)[}]/g, (_, name) => String(values[name]));
 // The language: ?lang= or the browser's (the server's choice), unless one was
 // picked before in this browser (NL · FR · EN) - then back with that one.
-const LOCALE_KEY = 'radjow-installer-locale';
+const LOCALE_KEY = 'gruitlog-installer-locale';
 const pageParams = new URLSearchParams(location.search);
 let picked = null; try { picked = localStorage.getItem(LOCALE_KEY); } catch {}
 const switching = !pageParams.has('lang') && ['nl', 'fr', 'en'].includes(picked) && picked !== LANG;
@@ -447,10 +447,10 @@ function render() {
   $('[data-unapplied]').classList.toggle('hidden', running || !unapplied());
   $('#s-done').classList.toggle('hidden', !s.installed || unapplied());
   if (s.installed) { $('[data-url]').href = s.address.publicUrl; $('[data-url]').textContent = s.address.publicUrl; openLink(); probe(); }
-  const viaRadjow = s.access && s.access.via === 'radjow';
+  const viaGruitlog = s.access && s.access.via === 'gruitlog';
   $('[data-access]').classList.toggle('hidden', !(s.access && s.access.email));
-  if (s.access && s.access.email) $('[data-access]').textContent = fmt(viaRadjow ? M.signedInViaRadjow : M.signedInAs, { email: s.access.email });
-  $('[data-logout-button]').classList.toggle('hidden', !!viaRadjow);
+  if (s.access && s.access.email) $('[data-access]').textContent = fmt(viaGruitlog ? M.signedInViaGruitlog : M.signedInAs, { email: s.access.email });
+  $('[data-logout-button]').classList.toggle('hidden', !!viaGruitlog);
   $('#s-public').classList.toggle('hidden', !s.installed);
   if (s.installed) loadPublicAccess();
   $('[data-login-installed]').classList.toggle('hidden', !s.installed);
@@ -477,7 +477,7 @@ $('[data-mail-off]').addEventListener('click', async () => {
 // Through gruitlog itself, with what it has now: to whoever is signed in.
 $('[data-mail-test]').addEventListener('click', async (ev) => {
   const note = $('[data-mail-note]'); note.textContent = '';
-  if (!viaRadjow()) { note.textContent = M.mailTestVia; return; }
+  if (!viaGruitlog()) { note.textContent = M.mailTestVia; return; }
   ev.target.disabled = true;
   try {
     const res = await fetch('../api/organizations/mail-test', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' });
@@ -494,9 +494,9 @@ const fmtDate = (iso) => new Date(iso).toLocaleString(M.dateLocale, { dateStyle:
 // console. Geavanceerd can switch it back on, and off again (through gruitlog).
 let publicAccess = null;
 let publicLoading = false;
-const viaRadjow = () => !!(status && status.access && status.access.via === 'radjow');
+const viaGruitlog = () => !!(status && status.access && status.access.via === 'gruitlog');
 // To be closed, and this is the visit that can do it.
-const closeNow = (p) => p && p.linked && p.shouldClose && p.directEnabled === true && p.via === 'radjow';
+const closeNow = (p) => p && p.linked && p.shouldClose && p.directEnabled === true && p.via === 'gruitlog';
 async function loadPublicAccess() {
   if (publicLoading) return; publicLoading = true;
   const box = $('#s-public'); const err = $('[data-error]', box);
@@ -510,9 +510,9 @@ async function loadPublicAccess() {
     $('[data-public-state]').textContent = !p.linked ? M.publicNotLinked
       : p.directEnabled === null ? M.publicUnknown
       : p.directEnabled === false ? fmt(M.publicClosed, { url: p.directUrl })
-      : fmt(M.publicIsOpen, { url: p.directUrl }) + why + (p.via !== 'radjow' ? fmt(M.publicThroughRadjow, { url: p.installerUrl }) : '');
+      : fmt(M.publicIsOpen, { url: p.directUrl }) + why + (p.via !== 'gruitlog' ? fmt(M.publicThroughGruitlog, { url: p.installerUrl }) : '');
     $('[data-public-open]').classList.toggle('hidden', !(p.linked && p.directEnabled === false));
-    $('[data-public-close]').classList.toggle('hidden', !(p.linked && p.directEnabled === true && p.via === 'radjow'));
+    $('[data-public-close]').classList.toggle('hidden', !(p.linked && p.directEnabled === true && p.via === 'gruitlog'));
     box.classList.toggle('done', p.linked && p.directEnabled === false);
     openLink();
   } catch (e) { err.textContent = e.message; } finally { publicLoading = false; }
@@ -534,15 +534,15 @@ const passByUrl = (url) => url + '/login?returnTo=' + encodeURIComponent('/insta
 const passesBy = (p) => !!(p && p.closable && p.directEnabled !== false);
 function openLink() {
   const a = $('[data-open]'); const url = status && status.address ? status.address.publicUrl : '';
-  const own = !viaRadjow();
+  const own = !viaGruitlog();
   a.href = own && passesBy(publicAccess) ? passByUrl(url) : url + '/console';
   // Top right, once there's a gruitlog: back to its console, in this tab.
   const back = $('[data-back]');
   back.classList.toggle('hidden', !url);
-  if (url) back.href = viaRadjow() ? '../console' : a.href;
+  if (url) back.href = viaGruitlog() ? '../console' : a.href;
 }
 async function toConsole(ev) {
-  if (viaRadjow() || !status || !status.address) return;
+  if (viaGruitlog() || !status || !status.address) return;
   ev.preventDefault();
   const url = status.address.publicUrl;
   let p = publicAccess;
@@ -560,7 +560,7 @@ async function moveAndOpenConsole() {
     status = await api('api/status');
     // Asked for by "Open je gruitlog": closed even when it was switched back on by hand.
     const p = await api('api/public-access');
-    if (p.closable && p.directEnabled === true && p.via === 'radjow') await api('api/public-access/close', {});
+    if (p.closable && p.directEnabled === true && p.via === 'gruitlog') await api('api/public-access/close', {});
   } catch (e) { console.error('Could not close the own address of the installer:', e); }
   location.replace(new URL('../console', location.href).toString());
 }
@@ -573,7 +573,7 @@ let probing = false;
 // may only load an image from the address it was made with, so load it anew, once.
 document.addEventListener('securitypolicyviolation', (e) => {
   if (!e.effectiveDirective.startsWith('img-src') || !status.probeUrl) return;
-  const key = 'radjow-check ' + new URL(status.probeUrl).origin;
+  const key = 'gruitlog-check ' + new URL(status.probeUrl).origin;
   try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch { return; }
   location.reload();
 });
@@ -708,7 +708,7 @@ function fillVersions(sel, r) {
   for (const rel of r.releases) {
     if (r.installed && newerThan(r.installed, rel.version)) continue;
     const o = document.createElement('option'); o.value = rel.version;
-    o.textContent = fmt(M.radjowVersion, { version: rel.version }) + (rel.prerelease ? M.prerelease : '') + (rel.version === r.installed ? M.releaseInstalled : ''); sel.append(o);
+    o.textContent = fmt(M.gruitlogVersion, { version: rel.version }) + (rel.prerelease ? M.prerelease : '') + (rel.version === r.installed ? M.releaseInstalled : ''); sel.append(o);
   }
   sel.value = keep && [...sel.options].some(o => o.value === keep) ? keep : (sel.options[0] ? sel.options[0].value : '');
 }

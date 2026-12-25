@@ -41,10 +41,10 @@ async function call(method: string, path: string, body?: unknown) {
 // Installed (0.1.1) through the page, with the installer's own Worker on the account.
 async function install(opts: { remember?: boolean } = {}) {
   cookie = (await newSessionCookie(env as never)).cookie.split(';')[0];
-  fakes.cf.kv.set('kv-installer', 'radjow-installer-INSTALLER_STATE');
-  fakes.cf.scripts.set('radjow-installer', { metadata: { bindings: [{ type: 'kv_namespace', name: 'INSTALLER_STATE', namespace_id: 'kv-installer' }] }, modules: {}, order: 0 });
+  fakes.cf.kv.set('kv-installer', 'gruitlog-installer-INSTALLER_STATE');
+  fakes.cf.scripts.set('gruitlog-installer', { metadata: { bindings: [{ type: 'kv_namespace', name: 'INSTALLER_STATE', namespace_id: 'kv-installer' }] }, modules: {}, order: 0 });
   expect((await call('POST', '/api/cloudflare', { token: TOKEN, remember: opts.remember ?? true })).status).toBe(200);
-  expect((await call('POST', '/api/login-provider', { issuer: 'https://login.test/', clientId: 'radjow-client', clientSecret: 'idp-client-secret-value-xyz' })).status).toBe(200);
+  expect((await call('POST', '/api/login-provider', { issuer: 'https://login.test/', clientId: 'gruitlog-client', clientSecret: 'idp-client-secret-value-xyz' })).status).toBe(200);
   expect((await call('POST', '/api/admins', { emails: 'bert@scouts.test, *@leiding.test' })).status).toBe(200);
   expect((await call('POST', '/api/release', { version: '0.1.1' })).status).toBe(200);
   const status = (await call('GET', '/api/status')).body;
@@ -167,8 +167,8 @@ describe('the rules', () => {
 describe('the cron', () => {
   it('sets its own schedule at the end of an install', async () => {
     await install();
-    expect(fakes.cf.schedules.get('radjow-installer')).toEqual([AUTO_UPDATE_CRON]);
-    expect((await loadState(env as never)).installerScript).toBe('radjow-installer');
+    expect(fakes.cf.schedules.get('gruitlog-installer')).toEqual([AUTO_UPDATE_CRON]);
+    expect((await loadState(env as never)).installerScript).toBe('gruitlog-installer');
   });
 
   it('a refused schedule is not silent: the status says the installation does not update itself', async () => {
@@ -231,11 +231,11 @@ describe('the cron', () => {
     expect(after.autoUpdate!.running).toBeUndefined();
     expect(after.autoUpdate!.last).toMatchObject({ version: NEXT_VERSION, ok: true });
     // The quiet check carried the shared installer key - the one the backend got.
-    const backendKey = fakes.cf.scripts.get('radjow-backend')!.metadata.bindings.find((b: any) => b.name === 'INSTALLER_INTERNAL_KEY');
+    const backendKey = fakes.cf.scripts.get('gruitlog-backend')!.metadata.bindings.find((b: any) => b.name === 'INSTALLER_INTERNAL_KEY');
     expect(backendKey.type).toBe('secret_text');
     expect(backendKey.text).toMatch(/^[0-9a-f]{64}$/);
     // The bff (linked to the installer by this update, as before) shares that one key.
-    expect(fakes.cf.scripts.get('radjow-bff')!.metadata.bindings.find((b: any) => b.name === 'INSTALLER_INTERNAL_KEY').text).toBe(backendKey.text);
+    expect(fakes.cf.scripts.get('gruitlog-bff')!.metadata.bindings.find((b: any) => b.name === 'INSTALLER_INTERNAL_KEY').text).toBe(backendKey.text);
     // Nothing left: the next ticks write nothing.
     const writes = h.writes();
     expect((await autoUpdateTick(h.env, new Date(now.getTime() + 60 * 1000))).action).toBe('none');
@@ -251,7 +251,7 @@ describe('the cron', () => {
     fakes.releases.offerSelfUpdate = true;
     h.activityCalls.length = 0;
     expect((await autoUpdateTick(h.env, night(1))).action).toBe('started');
-    const backendKey = fakes.cf.scripts.get('radjow-backend')!.metadata.bindings.find((b: any) => b.name === 'INSTALLER_INTERNAL_KEY').text;
+    const backendKey = fakes.cf.scripts.get('gruitlog-backend')!.metadata.bindings.find((b: any) => b.name === 'INSTALLER_INTERNAL_KEY').text;
     expect(h.activityCalls).toEqual([{ key: backendKey }]);
   });
 
@@ -333,13 +333,13 @@ describe('the cron', () => {
     await install();
     fakes.releases.offerUpdate = true;
     const h = harness();
-    const backendUpload = /^PUT \/accounts\/[^/]+\/workers\/scripts\/radjow-backend$/;
+    const backendUpload = /^PUT \/accounts\/[^/]+\/workers\/scripts\/gruitlog-backend$/;
     fakes.cf.failOnce(backendUpload, 'Simulated outage');
     let actions = await tickUntilEnd(h, night());
     expect(actions.at(-1)).toBe('failed');
     let s = await loadState(env as never);
-    expect(s.autoUpdate!.failure).toMatchObject({ version: NEXT_VERSION, count: 1, step: 'radjow-backend installeren' });
-    expect(s.steps['worker:radjow-backend'].status).toBe('failed');
+    expect(s.autoUpdate!.failure).toMatchObject({ version: NEXT_VERSION, count: 1, step: 'gruitlog-backend installeren' });
+    expect(s.steps['worker:gruitlog-backend'].status).toBe('failed');
     expect((await call('GET', '/api/auto-update')).body).toMatchObject({ ok: false, reason: 'failed' });
     // The same night: no new try.
     const writes = h.writes();
@@ -433,14 +433,14 @@ describe('the cron', () => {
     const h = harness();
     expect((await autoUpdateTick(h.env, night())).detail).toBe(SELF_UPDATE_VERSION);
     expect((await autoUpdateTick(h.env, new Date(night().getTime() + 60 * 1000))).detail).toBe('installer:self');
-    const installer = fakes.cf.scripts.get('radjow-installer')!;
+    const installer = fakes.cf.scripts.get('gruitlog-installer')!;
     expect(installer.metadata.bindings).toEqual(
       expect.arrayContaining([
-        { type: 'service', name: 'BACKEND', service: 'radjow-backend' },
+        { type: 'service', name: 'BACKEND', service: 'gruitlog-backend' },
         { type: 'kv_namespace', name: 'INSTALLER_STATE', namespace_id: 'kv-installer' },
       ])
     );
-    expect(fakes.cf.schedules.get('radjow-installer')).toEqual([AUTO_UPDATE_CRON]);
+    expect(fakes.cf.schedules.get('gruitlog-installer')).toEqual([AUTO_UPDATE_CRON]);
     // The old installer waits for the new one; the new one goes on.
     expect((await autoUpdateTick(h.env, new Date(night().getTime() + 2 * 60 * 1000))).action).toBe('retry');
     const next = { ...h, env: { ...h.env, INSTALLER_RELEASE: SELF_UPDATE_VERSION } };
@@ -526,10 +526,10 @@ describe('the runner (a Durable Object: the steps back to back)', () => {
     expect(s.steps['installer:self'].status).toBe('done');
     expect(s.autoUpdate!.running!.retries).toBe(1);
     // Its own upload: the runner's binding, its class created the first time.
-    const installer = fakes.cf.scripts.get('radjow-installer')!;
+    const installer = fakes.cf.scripts.get('gruitlog-installer')!;
     expect(installer.metadata.bindings).toContainEqual({ type: 'durable_object_namespace', name: 'AUTO_UPDATE_RUNNER', class_name: 'AutoUpdateRunner' });
     expect(installer.metadata.migrations).toEqual({ new_tag: 'installer-v1', steps: [{ new_sqlite_classes: ['AutoUpdateRunner'] }] });
-    expect(fakes.cf.migrationTags.get('radjow-installer')).toBe('installer-v1');
+    expect(fakes.cf.migrationTags.get('gruitlog-installer')).toBe('installer-v1');
     // The alarm runs the new installer (same storage, new code).
     runnerHooks.env = () => ({ ...h.env, INSTALLER_RELEASE: SELF_UPDATE_VERSION });
     expect(await runDurableObjectAlarm(stub())).toBe(true);
@@ -558,7 +558,7 @@ describe('the runner (a Durable Object: the steps back to back)', () => {
     fakes.releases.offerUpdate = true;
     const h = harness({ runner: true });
     await useRunner(h);
-    fakes.cf.failOnce(/^PUT \/accounts\/[^/]+\/workers\/scripts\/radjow-backend$/, 'Simulated outage');
+    fakes.cf.failOnce(/^PUT \/accounts\/[^/]+\/workers\/scripts\/gruitlog-backend$/, 'Simulated outage');
     await autoUpdateTick(h.env, night());
     await until(async () => !!(await loadState(env as never)).autoUpdate!.failure);
     await until(async () => (await alarmAt()) === null);
@@ -626,7 +626,7 @@ describe('the runner (a Durable Object: the steps back to back)', () => {
   });
 
   it("the installer's own upload: the runner's class is created once, later uploads keep it", () => {
-    const descriptor = { name: 'radjow-installer', main_module: 'index.js', compatibility_date: '2026-09-11', compatibility_flags: [], public_entry: false, observability: null, bindings: [{ type: 'kv_namespace' as const, name: 'INSTALLER_STATE', namespace: 'x' }], durable_object_migrations: [], assets: null, env: {} };
+    const descriptor = { name: 'gruitlog-installer', main_module: 'index.js', compatibility_date: '2026-09-11', compatibility_flags: [], public_entry: false, observability: null, bindings: [{ type: 'kv_namespace' as const, name: 'INSTALLER_STATE', namespace: 'x' }], durable_object_migrations: [], assets: null, env: {} };
     const first = installerUploadMetadata(descriptor, { kvNamespaceId: 'kv', releaseVersion: '1', secrets: {}, runner: { currentMigrationTag: null } });
     expect(first.migrations).toEqual({ new_tag: 'installer-v1', steps: [{ new_sqlite_classes: ['AutoUpdateRunner'] }] });
     expect(first.bindings).toContainEqual({ type: 'durable_object_namespace', name: 'AUTO_UPDATE_RUNNER', class_name: 'AutoUpdateRunner' });
@@ -644,11 +644,11 @@ describe('the runner (a Durable Object: the steps back to back)', () => {
     fakes.releases.offerSelfUpdate = true;
     expect((await call('POST', '/api/release', { version: SELF_UPDATE_VERSION })).status).toBe(200);
     expect((await call('POST', '/api/step', { id: 'installer:self' })).body.status).toBe('done');
-    expect(fakes.cf.scripts.get('radjow-installer')!.metadata.migrations).toBeDefined();
+    expect(fakes.cf.scripts.get('gruitlog-installer')!.metadata.migrations).toBeDefined();
     const again = await call('POST', '/api/step', { id: 'installer:self' });
     expect(again.body.status, again.body.detail).toBe('done');
-    expect(fakes.cf.scripts.get('radjow-installer')!.metadata.migrations).toBeUndefined();
-    expect(fakes.cf.scripts.get('radjow-installer')!.metadata.bindings).toContainEqual({ type: 'durable_object_namespace', name: 'AUTO_UPDATE_RUNNER', class_name: 'AutoUpdateRunner' });
+    expect(fakes.cf.scripts.get('gruitlog-installer')!.metadata.migrations).toBeUndefined();
+    expect(fakes.cf.scripts.get('gruitlog-installer')!.metadata.bindings).toContainEqual({ type: 'durable_object_namespace', name: 'AUTO_UPDATE_RUNNER', class_name: 'AutoUpdateRunner' });
   });
 });
 

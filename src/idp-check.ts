@@ -48,7 +48,7 @@ function unexpected(t: Messages, name: string, what: string, r: { status: number
 export async function checkClient(input: Input, t: Messages): Promise<ClientCheck> {
   const token = await post(input.tokenEndpoint, {
     grant_type: 'authorization_code',
-    code: 'radjow-installer-check',
+    code: 'gruitlog-installer-check',
     redirect_uri: input.redirectUri,
     client_id: input.clientId,
     client_secret: input.clientSecret,

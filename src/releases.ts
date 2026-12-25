@@ -20,13 +20,13 @@ export interface ReleaseIndexEntry {
 }
 
 export interface ReleaseIndex {
-  format: 'radjow-releases-index' | 'gruitlog-releases-index';
+  format: string;
   latest: string | null;
   releases: ReleaseIndexEntry[];
 }
 
 export interface Manifest {
-  format: 'radjow-release' | 'gruitlog-release';
+  format: string;
   format_version: number;
   version: string;
   released_at: string;
@@ -45,23 +45,13 @@ async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
-// The repository with the releases gets gruitlog's name too: until an
-// installation knows, it looks at both. Only within the one organization.
-export function indexUrls(indexUrl: string): string[] {
-  const other = indexUrl.includes('/gruitlog-org/radjow-releases/')
-    ? indexUrl.replace('/radjow-releases/', '/gruitlog-releases/')
-    : indexUrl.replace('/gruitlog-org/gruitlog-releases/', '/gruitlog-org/radjow-releases/');
-  return other === indexUrl ? [indexUrl] : [indexUrl, other];
-}
+// Releases before 0.9.2 say radjow-….
+const isFormat = (format: unknown, kind: 'release' | 'releases-index') => format === `gruitlog-${kind}` || format === `radjow-${kind}`;
 
 export async function fetchIndex(indexUrl: string): Promise<ReleaseIndex> {
   // Not from Cloudflare's cache: a release published minutes ago must show.
-  const [url, other] = indexUrls(indexUrl);
-  const index = await getJson<ReleaseIndex>(url, { cache: 'no-store' }).catch((err) => {
-    if (!other) throw err;
-    return getJson<ReleaseIndex>(other, { cache: 'no-store' }).catch(() => Promise.reject(err));
-  });
-  if (!['radjow-releases-index', 'gruitlog-releases-index'].includes(index?.format) || !Array.isArray(index.releases)) throw new ReleaseError((t) => t.release.indexFormat);
+  const index = await getJson<ReleaseIndex>(indexUrl, { cache: 'no-store' });
+  if (!isFormat(index?.format, 'releases-index') || !Array.isArray(index.releases)) throw new ReleaseError((t) => t.release.indexFormat);
   return index;
 }
 
@@ -105,7 +95,7 @@ export function installable(index: ReleaseIndex): ReleaseIndexEntry[] {
 
 export async function fetchManifest(manifestUrl: string): Promise<Manifest> {
   const manifest = await getJson<Manifest>(manifestUrl);
-  if (!['radjow-release', 'gruitlog-release'].includes(manifest?.format)) throw new ReleaseError((t) => t.release.notARelease);
+  if (!isFormat(manifest?.format, 'release')) throw new ReleaseError((t) => t.release.notARelease);
   if (manifest.format_version !== SUPPORTED_FORMAT_VERSION) {
     throw new ReleaseError((t) => t.release.format(manifest.version, manifest.format_version, SUPPORTED_FORMAT_VERSION));
   }

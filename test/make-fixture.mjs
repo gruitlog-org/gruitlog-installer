@@ -1,6 +1,6 @@
 // The fixture is a real release, without the code: run this after a change
 // of the release contract.
-//   node test/make-fixture.mjs <a release built by radjow-releases (dist)>
+//   node test/make-fixture.mjs <a release built by gruitlog-releases (dist)>
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -12,7 +12,7 @@ for (const name of Object.keys(manifest.components)) {
   const descriptor = read(`${name}.json`);
   workers[name] = { ...descriptor, modules: [{ name: descriptor.main_module, type: 'esm', content: `export default {}; // ${name} (test stub)\n` }] };
 }
-const assets = read('radjow-frontends-assets.json');
+const assets = read('gruitlog-frontends-assets.json');
 const fixture = {
   components: manifest.components,
   workers,

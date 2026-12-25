@@ -66,22 +66,22 @@ function cloudflareFor(env: Env, token: string) {
 // How this request was let in: a session on the installer's own address
 // (recovery code, handoff or account sign-in — with who, when
 // known), or forwarded by gruitlog's bff for a logged-in admin.
-export type Access = { via: 'session'; sessionId: string; email: string | null } | { via: 'radjow'; sessionId: string; email: string };
+export type Access = { via: 'session'; sessionId: string; email: string | null } | { via: 'gruitlog'; sessionId: string; email: string };
 
 // gruitlog's bff forwards /installer/* with the shared key and the user's
 // identity (it strips both from what the browser sends). A wrong key is
 // refused outright; the session cookie isn't looked at then.
-async function radjowAccess(env: Env, state: InstallerState, request: Request, t: Messages): Promise<Access | Response | null> {
+async function gruitlogAccess(env: Env, state: InstallerState, request: Request, t: Messages): Promise<Access | Response | null> {
   const key = request.headers.get('X-Installer-Key');
   if (key === null) return null;
-  const expected = state.behindRadjow && state.secrets ? (JSON.parse(await unsealValue(env, state, state.secrets)) as Record<string, string>)[INSTALLER_KEY_SECRET] : undefined;
-  if (!expected || !safeEqual(key, expected)) return json({ error: t.api.badRadjowKey }, 401);
+  const expected = state.behindGruitlog && state.secrets ? (JSON.parse(await unsealValue(env, state, state.secrets)) as Record<string, string>)[INSTALLER_KEY_SECRET] : undefined;
+  if (!expected || !safeEqual(key, expected)) return json({ error: t.api.badGruitlogKey }, 401);
   const email = (request.headers.get('X-User-Email') ?? '').trim().toLowerCase();
   if (!email || !isAdmin(state, email)) return json({ error: t.api.notAdmin(email || t.api.thisAccount), forbidden: true }, 403);
   // The admin list is by e-mail: an address the login provider says isn't
   // verified proves nothing (absent = the provider doesn't say, as for the invites).
   if (request.headers.get('X-User-Email-Verified') === 'false') return json({ error: t.api.emailNotVerified(email), forbidden: true }, 403);
-  return { via: 'radjow', sessionId: `radjow:${email}`, email };
+  return { via: 'gruitlog', sessionId: `gruitlog:${email}`, email };
 }
 
 // The installer's own Worker name, from its workers.dev address
@@ -91,7 +91,7 @@ export function installerScript(state: InstallerState, request: Request): string
   const suffix = `.${state.cloudflare?.subdomain}.workers.dev`;
   const label = host.endsWith(suffix) ? host.slice(0, -suffix.length) : '';
   if (/^[a-z0-9-]+$/.test(label)) return label;
-  return state.behindRadjow?.script ?? deployedName(state, 'radjow-installer');
+  return state.behindGruitlog?.script ?? deployedName(state, 'gruitlog-installer');
 }
 
 // MAIL_CONFIG on gruitlog-backend right away, when it exists and the token's at
@@ -100,9 +100,9 @@ async function applyMail(env: Env, state: InstallerState, sessionId: string, con
   const token = await tokenFor(env, state, sessionId);
   const accountId = state.cloudflare?.accountId;
   const cf = token && accountId ? cloudflareFor(env, token) : null;
-  const script = deployedName(state, 'radjow-backend');
+  const script = deployedName(state, 'gruitlog-backend');
   if (!cf || !accountId || !state.installed || !(await cf.scriptExists(accountId, script))) {
-    delete state.steps['worker:radjow-backend'];
+    delete state.steps['worker:gruitlog-backend'];
     return 'later';
   }
   if (config) await cf.putSecret(accountId, script, 'MAIL_CONFIG', JSON.stringify(config));
@@ -118,11 +118,11 @@ async function applyAdmins(env: Env, state: InstallerState, sessionId: string, a
   const token = await tokenFor(env, state, sessionId);
   const accountId = state.cloudflare?.accountId;
   const cf = token && accountId ? cloudflareFor(env, token) : null;
-  if (!cf || !accountId || !state.installed || !(await cf.scriptExists(accountId, deployedName(state, 'radjow-backend')))) {
-    delete state.steps['worker:radjow-backend'];
+  if (!cf || !accountId || !state.installed || !(await cf.scriptExists(accountId, deployedName(state, 'gruitlog-backend')))) {
+    delete state.steps['worker:gruitlog-backend'];
     return 'later';
   }
-  await cf.putSecret(accountId, deployedName(state, 'radjow-backend'), 'INSTANCE_ADMIN_EMAILS', admins);
+  await cf.putSecret(accountId, deployedName(state, 'gruitlog-backend'), 'INSTANCE_ADMIN_EMAILS', admins);
   return 'applied';
 }
 
@@ -163,8 +163,8 @@ export async function status(env: Env, state: InstallerState, sessionId: string,
     instance: state.instance ?? { kind: 'single', channel: 'stable' },
     // Automatic updates, from the state only (GET /api/auto-update adds the release waiting).
     autoUpdate: autoUpdateStatus(state),
-    behindRadjow: state.behindRadjow
-      ? { installerUrl: url ? `${url}/installer/` : null, publicAccessRemoved: !!state.behindRadjow.publicAccessRemoved, keptOpen: !!state.behindRadjow.keptOpen }
+    behindGruitlog: state.behindGruitlog
+      ? { installerUrl: url ? `${url}/installer/` : null, publicAccessRemoved: !!state.behindGruitlog.publicAccessRemoved, keptOpen: !!state.behindGruitlog.keptOpen }
       : null,
   };
 }
@@ -223,9 +223,9 @@ export async function handleApi(request: Request, env: Env, path: string): Promi
   }
 
   const state = await loadState(env);
-  const viaRadjow = await radjowAccess(env, state, request, t);
-  if (viaRadjow instanceof Response) return viaRadjow;
-  let access: Access | null = viaRadjow;
+  const viaGruitlog = await gruitlogAccess(env, state, request, t);
+  if (viaGruitlog instanceof Response) return viaGruitlog;
+  let access: Access | null = viaGruitlog;
   if (!access) {
     const id = await sessionFrom(env, request);
     if (!id) return json({ error: t.api.notSignedIn }, 401);
@@ -271,7 +271,7 @@ export async function handleApi(request: Request, env: Env, path: string): Promi
         }
       }
       // A cheap read of D1 checks the token reaches D1 at all; write rights show during the install.
-      await cf.findD1(account.id, deployedName(state, 'radjow-backend'));
+      await cf.findD1(account.id, deployedName(state, 'gruitlog-backend'));
       const keep = remember !== false;
       state.cloudflare = {
         accountId: account.id,
@@ -299,7 +299,7 @@ export async function handleApi(request: Request, env: Env, path: string): Promi
       state.login = read.login;
       // Already installed? Re-deploy the backend and the bff (which signs
       // people in with them) with the new settings — "Verder installeren" applies it.
-      for (const step of ['worker:radjow-backend', 'worker:radjow-bff', 'verify']) delete state.steps[step];
+      for (const step of ['worker:gruitlog-backend', 'worker:gruitlog-bff', 'verify']) delete state.steps[step];
       await saveState(env, state);
       return json({ ...(await status(env, state, sessionId, access, t)), checks: read.checks });
     }
@@ -315,7 +315,7 @@ export async function handleApi(request: Request, env: Env, path: string): Promi
         else delete state.customDomain;
         // Already installed: re-deploy with the new address (the bff step
         // attaches the domain; login:uris registers it at the login provider).
-        for (const step of ['worker:radjow-backend', 'worker:radjow-bff', 'login:uris', 'verify']) delete state.steps[step];
+        for (const step of ['worker:gruitlog-backend', 'worker:gruitlog-bff', 'login:uris', 'verify']) delete state.steps[step];
       }
       await saveState(env, state);
       return json(await status(env, state, sessionId, access, t));
@@ -388,42 +388,42 @@ export async function handleApi(request: Request, env: Env, path: string): Promi
       if (!state.installed || !state.cloudflare) return json({ error: t.api.installFirst }, 409);
       const token = await tokenFor(env, state, sessionId);
       const cf = token ? cloudflareFor(env, token) : null;
-      const script = state.behindRadjow?.script ?? installerScript(state, request);
+      const script = state.behindGruitlog?.script ?? installerScript(state, request);
       const directUrl = `https://${script}.${state.cloudflare.subdomain}.workers.dev`;
 
       if (path === '/api/public-access' && request.method === 'GET') {
         return json({
-          linked: !!state.behindRadjow,
+          linked: !!state.behindGruitlog,
           installerUrl: `${publicUrl(state)}/installer/`,
           directUrl,
           // Live from Cloudflare: a re-upload of the installer (the bootstrapper again) turns it back on.
           directEnabled: cf ? await cf.isOnWorkersDev(state.cloudflare.accountId, script).catch(() => null) : null,
-          keptOpen: !!state.behindRadjow?.keptOpen,
+          keptOpen: !!state.behindGruitlog?.keptOpen,
           // Closed by itself on a visit through gruitlog…
           shouldClose: directShouldClose(state),
           // …and in any case by "Open je gruitlog" (also when it was switched back on by hand).
-          closable: !!state.behindRadjow,
+          closable: !!state.behindGruitlog,
           via: access.via,
         });
       }
-      if (!state.behindRadjow) return json({ error: t.api.notLinked }, 409);
+      if (!state.behindGruitlog) return json({ error: t.api.notLinked }, 409);
       if (!cf) return json({ error: t.api.tokenAgain, needsToken: true }, 409);
 
       if (path === '/api/public-access/close' && request.method === 'POST') {
         // Only from a request that came through gruitlog: that's the proof
         // the installer stays reachable once its own address is gone.
-        if (access.via !== 'radjow') return json({ error: t.api.closeThroughRadjow(`${publicUrl(state)}/installer/`) }, 409);
-        await cf.setWorkersDev(state.cloudflare.accountId, state.behindRadjow.script, false);
-        state.behindRadjow.publicAccessRemoved = true;
-        delete state.behindRadjow.keptOpen;
+        if (access.via !== 'gruitlog') return json({ error: t.api.closeThroughGruitlog(`${publicUrl(state)}/installer/`) }, 409);
+        await cf.setWorkersDev(state.cloudflare.accountId, state.behindGruitlog.script, false);
+        state.behindGruitlog.publicAccessRemoved = true;
+        delete state.behindGruitlog.keptOpen;
         await saveState(env, state);
         return json(await status(env, state, sessionId, access, t));
       }
 
       if (path === '/api/public-access/open' && request.method === 'POST') {
-        await cf.setWorkersDev(state.cloudflare.accountId, state.behindRadjow.script, true);
-        state.behindRadjow.publicAccessRemoved = false;
-        state.behindRadjow.keptOpen = true;
+        await cf.setWorkersDev(state.cloudflare.accountId, state.behindGruitlog.script, true);
+        state.behindGruitlog.publicAccessRemoved = false;
+        state.behindGruitlog.keptOpen = true;
         await saveState(env, state);
         return json(await status(env, state, sessionId, access, t));
       }
@@ -462,7 +462,7 @@ export async function handleApi(request: Request, env: Env, path: string): Promi
       }
       const token = await tokenFor(env, state, sessionId);
       if (!token) return json({ error: t.api.tokenAgain, needsToken: true }, 409);
-      const outcome = await driveStep(id, { env, state, cf: cloudflareFor(env, token), t, installerScript: installerScript(state, request), viaRadjow: access.via === 'radjow' });
+      const outcome = await driveStep(id, { env, state, cf: cloudflareFor(env, token), t, installerScript: installerScript(state, request), viaGruitlog: access.via === 'gruitlog' });
       // Finished by hand: an automatic update of this version is over too.
       if (state.installed && state.autoUpdate?.running && state.installed.version === state.autoUpdate.running.version) delete state.autoUpdate.running;
       await saveState(env, state);

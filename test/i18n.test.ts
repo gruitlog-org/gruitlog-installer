@@ -40,7 +40,7 @@ async function signIn() {
 async function configure() {
   await signIn();
   expect((await call(null, 'POST', '/api/cloudflare', { token: TOKEN })).status).toBe(200);
-  expect((await call(null, 'POST', '/api/login-provider', { issuer: 'https://login.test/', clientId: 'radjow-client', clientSecret: 'idp-client-secret-value-xyz' })).status).toBe(200);
+  expect((await call(null, 'POST', '/api/login-provider', { issuer: 'https://login.test/', clientId: 'gruitlog-client', clientSecret: 'idp-client-secret-value-xyz' })).status).toBe(200);
   expect((await call(null, 'POST', '/api/admins', { emails: 'bert@scouts.test' })).status).toBe(200);
   expect((await call(null, 'POST', '/api/release', { version: '0.1.1' })).status).toBe(200);
 }
@@ -54,8 +54,8 @@ describe('the setup page', () => {
   it("follows the console's light/dark choice (the same address behind gruitlog), else the system's", async () => {
     const { html } = await page('https://installer.test/');
     // Read before the page is drawn, and again when the console changes it in another tab.
-    expect(html.indexOf("localStorage.getItem('radjow-admin-theme')")).toBeGreaterThan(-1);
-    expect(html.indexOf("localStorage.getItem('radjow-admin-theme')")).toBeLessThan(html.indexOf('<style>'));
+    expect(html.indexOf("localStorage.getItem('gruitlog-theme')")).toBeGreaterThan(-1);
+    expect(html.indexOf("localStorage.getItem('gruitlog-theme')")).toBeLessThan(html.indexOf('<style>'));
     expect(html).toContain("addEventListener('storage'");
     expect(html).toContain(':root[data-theme="dark"] {');
     // The system's only when nothing was chosen.
@@ -95,7 +95,7 @@ describe('the setup page', () => {
     expect(en.html).toContain('data-lang="fr" title="Français">FR</a>');
     // The picker's links stay relative (the page is also at /installer/ behind gruitlog).
     expect(en.html).toContain('href="?lang=fr"');
-    expect(en.html).toContain("const LOCALE_KEY = 'radjow-installer-locale';");
+    expect(en.html).toContain("const LOCALE_KEY = 'gruitlog-installer-locale';");
   });
 });
 
@@ -128,27 +128,27 @@ describe('the API', () => {
     expect(title(nl, 'secrets')).toBe('Geheime sleutels aanmaken');
     expect(title(fr, 'secrets')).toBe('Créer les clés secrètes');
     expect(title(en, 'secrets')).toBe('Create secret keys');
-    expect(title(fr, 'd1:radjow-backend')).toBe('Créer la base de données radjow-backend');
-    expect(title(en, 'worker:radjow-bff')).toBe('Install radjow-bff');
+    expect(title(fr, 'd1:gruitlog-backend')).toBe('Créer la base de données gruitlog-backend');
+    expect(title(en, 'worker:gruitlog-bff')).toBe('Install gruitlog-bff');
     expect(title(en, 'verify')).toBe('Check that everything works');
 
     const step = await call('en', 'POST', '/api/step', { id: 'secrets' });
     expect(step.body).toMatchObject({ id: 'secrets', status: 'done' });
     expect(step.body.detail).toMatch(/^\d+ new, \d+ in total$/);
-    const d1 = await call('fr', 'POST', '/api/step', { id: 'd1:radjow-backend' });
+    const d1 = await call('fr', 'POST', '/api/step', { id: 'd1:gruitlog-backend' });
     expect(d1.body).toMatchObject({ status: 'done', detail: 'création effectuée' });
     expect((await call('fr', 'POST', '/api/step', { id: 'nope' })).body.error).toBe('Étape inconnue nope');
   });
 
   it('translates errors raised deep in the install (a release file) as well', async () => {
     await configure();
-    fakes.releases.tampered.add('radjow-backend.json');
+    fakes.releases.tampered.add('gruitlog-backend.json');
     const fr = await call('fr', 'POST', '/api/step', { id: 'secrets' });
-    expect(fr.body).toMatchObject({ status: 'failed', detail: 'radjow-backend.json ne correspond pas à la somme de contrôle du manifeste - téléchargement interrompu' });
+    expect(fr.body).toMatchObject({ status: 'failed', detail: 'gruitlog-backend.json ne correspond pas à la somme de contrôle du manifeste - téléchargement interrompu' });
     const en = await call('en', 'POST', '/api/step', { id: 'secrets' });
-    expect(en.body.detail).toBe('radjow-backend.json does not match the checksum in the manifest - download aborted');
+    expect(en.body.detail).toBe('gruitlog-backend.json does not match the checksum in the manifest - download aborted');
     // Dutch stays exactly as it was.
-    expect((await call(null, 'POST', '/api/step', { id: 'secrets' })).body.detail).toBe('radjow-backend.json komt niet overeen met de controlesom in het manifest - download afgebroken');
+    expect((await call(null, 'POST', '/api/step', { id: 'secrets' })).body.detail).toBe('gruitlog-backend.json komt niet overeen met de controlesom in het manifest - download afgebroken');
   });
 
   it("answers gruitlog's forwarded requests in the browser's language too", async () => {

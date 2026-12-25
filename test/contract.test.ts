@@ -58,7 +58,7 @@ describe('suggestSubdomain', () => {
 
 describe('own-instance settings', () => {
   const ctx: InstallContext = {
-    publicUrl: 'https://radjow-bff.club.workers.dev',
+    publicUrl: 'https://gruitlog-bff.club.workers.dev',
     issuerUrl: 'https://login.test',
     answers: {},
     optional: {},
@@ -82,14 +82,14 @@ describe('own-instance settings', () => {
 
   it("always makes the backend 'single' - whatever the descriptor says, or when it says nothing", () => {
     const expected = [{ type: 'plain_text', name: 'ORG_CREATION', text: 'single' }];
-    expect(envOf(descriptor('radjow-backend', {}))).toEqual(expected);
-    expect(envOf(descriptor('radjow-backend', { ORG_CREATION: { kind: 'var', source: 'fixed', value: 'internal' } }))).toEqual(expected);
-    expect(envOf(descriptor('radjow-backend', { ORG_CREATION: { kind: 'var', source: 'fixed', value: 'single' } }))).toEqual(expected);
-    expect(envOf(descriptor('radjow-bff', {}))).toEqual([]);
+    expect(envOf(descriptor('gruitlog-backend', {}))).toEqual(expected);
+    expect(envOf(descriptor('gruitlog-backend', { ORG_CREATION: { kind: 'var', source: 'fixed', value: 'internal' } }))).toEqual(expected);
+    expect(envOf(descriptor('gruitlog-backend', { ORG_CREATION: { kind: 'var', source: 'fixed', value: 'single' } }))).toEqual(expected);
+    expect(envOf(descriptor('gruitlog-bff', {}))).toEqual([]);
   });
 
   it('never sets the demo-instance settings (optional, and the installer gives no value)', () => {
-    const d = descriptor('radjow-backend', {
+    const d = descriptor('gruitlog-backend', {
       DEMO_INSTALL_URL: { kind: 'var', source: 'optional' },
       BOOTSTRAP_API_KEY: { kind: 'secret', source: 'optional' },
     });
@@ -100,13 +100,13 @@ describe('own-instance settings', () => {
 
 describe("the installer's own upload", () => {
   const installer = (extra: Partial<WorkerDescriptor> = {}): WorkerDescriptor => ({
-    name: 'radjow-installer',
+    name: 'gruitlog-installer',
     main_module: 'index.js',
     compatibility_date: '2026-09-11',
     compatibility_flags: [],
     public_entry: false,
     observability: { enabled: true },
-    bindings: [{ type: 'kv_namespace', name: 'INSTALLER_STATE', namespace: 'radjow-installer:INSTALLER_STATE' }],
+    bindings: [{ type: 'kv_namespace', name: 'INSTALLER_STATE', namespace: 'gruitlog-installer:INSTALLER_STATE' }],
     durable_object_migrations: [],
     assets: null,
     env: {
