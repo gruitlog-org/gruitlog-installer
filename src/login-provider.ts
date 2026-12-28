@@ -4,13 +4,14 @@
 import { checkClient, type ClientCheck } from './idp-check';
 import type { Env } from './env';
 import type { Messages } from './i18n';
+import { withoutTrailingSlashes } from './oidc';
 import { publicUrl, sealValue, unsealValue, type InstallerState, type LoginSettings } from './state';
 
 type Fields = Record<string, unknown>;
 
 export function providerIdentity(b: Fields) {
   const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
-  return { issuer: text(b.issuer).replace(/\/+$/, ''), clientId: text(b.clientId) };
+  return { issuer: withoutTrailingSlashes(text(b.issuer)), clientId: text(b.clientId) };
 }
 
 // Whether other settings mean other (issuer, sub) values for everyone: another

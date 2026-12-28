@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { suggestSubdomain } from '../src/api';
 import { normalizeRecoveryCode } from '../src/auth';
 import { fromBase64, safeEqual, seal, toBase64, unseal } from '../src/crypto';
-import { base64url, claimsOf } from '../src/oidc';
+import { base64url, claimsOf, sameIssuer, withoutTrailingSlashes } from '../src/oidc';
 import { compareVersions } from '../src/releases';
 
 describe('compareVersions', () => {
@@ -105,5 +105,33 @@ describe('tokens and sealed state', () => {
       }),
       { numRuns: 30 },
     );
+  });
+});
+
+describe('withoutTrailingSlashes', () => {
+  it('takes off every slash at the end and nothing else', () => {
+    fc.assert(
+      fc.property(fc.string(), fc.nat({ max: 5 }), (text, slashes) => {
+        const bare = withoutTrailingSlashes(text);
+        expect(bare.endsWith('/')).toBe(false);
+        expect(/^\/*$/.test(text.slice(bare.length)) && text.startsWith(bare)).toBe(true);
+        expect(withoutTrailingSlashes(text + '/'.repeat(slashes))).toBe(bare);
+      }),
+    );
+    expect(withoutTrailingSlashes('https://login.test/realms/a//')).toBe('https://login.test/realms/a');
+  });
+
+  it('stays fast on a long run of slashes in the middle', () => {
+    const long = `https://login.test${'/'.repeat(200_000)}x`;
+    const start = performance.now();
+    expect(withoutTrailingSlashes(long)).toBe(long);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
+  it('sameIssuer: a slash at the end makes no difference, anything else does', () => {
+    expect(sameIssuer('https://login.test/', 'https://login.test')).toBe(true);
+    expect(sameIssuer('https://login.test', 'https://login.test//')).toBe(true);
+    expect(sameIssuer('https://login.test/other', 'https://login.test')).toBe(false);
+    expect(sameIssuer(undefined, 'https://login.test')).toBe(false);
   });
 });

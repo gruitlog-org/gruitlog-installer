@@ -36,8 +36,16 @@ const redirect = (location: string, cookies: string[] = []) => {
 const failed = (reason: string, extra: Record<string, string> = {}) =>
   redirect(`/?${new URLSearchParams({ fout: reason, ...extra })}`, [`${PENDING_COOKIE}=; Path=/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=0`]);
 
+// Without the slashes at the end. Not /\/+$/: on a long run of slashes that
+// isn't at the end, that takes quadratic time (CodeQL js/polynomial-redos).
+export function withoutTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === '/') end--;
+  return url.slice(0, end);
+}
+
 // "https://x.eu.auth0.com/" (Auth0's iss) is the issuer "https://x.eu.auth0.com".
-export const sameIssuer = (a: unknown, b: string) => typeof a === 'string' && a.replace(/\/+$/, '') === b.replace(/\/+$/, '');
+export const sameIssuer = (a: unknown, b: string) => typeof a === 'string' && withoutTrailingSlashes(a) === withoutTrailingSlashes(b);
 
 export const pkceChallenge = async (verifier: string) => base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
 
