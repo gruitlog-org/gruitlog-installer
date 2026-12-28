@@ -32,6 +32,7 @@ import type { Env } from './env';
 import { Cloudflare } from './cloudflare';
 import { randomBytes, safeEqual, sha256Hex } from './crypto';
 import { newSessionCookie, normalizeRecoveryCode } from './auth';
+import { withoutTrailingSlashes } from './oidc';
 import { installationStarted, INSTANCE_NAME, instanceOf, isAdmin, sealValue, type InstallerState, type InstanceSettings } from './state';
 import type { Messages } from './i18n';
 
@@ -131,7 +132,7 @@ export async function handoff(env: Env, state: InstallerState, code: string, ins
     token: await sealValue(env, state, config.cloudflareToken),
   };
   const login = config.login
-    ? { issuer: config.login.issuer.replace(/\/+$/, ''), clientId: config.login.clientId, clientSecret: await sealValue(env, state, config.login.clientSecret) }
+    ? { issuer: withoutTrailingSlashes(config.login.issuer), clientId: config.login.clientId, clientSecret: await sealValue(env, state, config.login.clientSecret) }
     : state.bootstrap?.login;
   // gruitlog's own login provider starts as the same client — unless this
   // installer already has one (set under "Geavanceerd").
